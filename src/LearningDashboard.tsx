@@ -48,7 +48,7 @@ export default function LearningDashboard({ passed, practiceProgress, lessonIds,
           const next = nextPathTopic(path, passed)
           return <article className="dashboard-card" key={path.id}>
             <BookOpen size={22}/><h3>{path.title}</h3><p>{path.description}</p><p><strong>Where this helps:</strong> {path.career}</p>
-            {path.id === 'cka' && <p>Introductory topic coverage, not a complete CKA preparation course. The exam is hands-on; this site uses simulations. See the <a href="https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/" target="_blank" rel="noreferrer">official CKA information</a>.</p>}
+            {path.id === 'cka' && <p>This path brings every course topic together in chapter order; lessons and checks are shared with the other paths. It is introductory coverage, not a complete CKA preparation course. The exam is hands-on; this site uses simulations. See the <a href="https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/" target="_blank" rel="noreferrer">official CKA information</a>.</p>}
             <div className="dashboard-count">{count} / {path.topics.length} checks passed</div>
             <progress value={count} max={path.topics.length} aria-label={`${path.title} checks passed`}/>
             <div className="path-chapters">{pathChapters(path).map((chapter, index) => <section key={chapter.id} className="path-chapter">

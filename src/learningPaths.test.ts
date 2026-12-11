@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { courseLessonIds } from './KubernetesCourse'
+import { courseChapters, flattenTopics } from './courseCatalog'
 import { learningPaths, nextPathTopic, pathChapters, weeklyIncidentIndex } from './learningPaths'
 import { incidentCount, incidentTopics } from './App'
 
@@ -19,6 +20,14 @@ describe('learning paths', () => {
     const path = learningPaths[0]
     expect(nextPathTopic(path, new Set(['architecture'])).id).toBe('pods')
     expect(nextPathTopic(path, new Set(path.topics.map(topic => topic.id))).id).toBe('architecture')
+  })
+
+  it('brings every indexed course topic into the CKA path exactly once', () => {
+    const ckaPath = learningPaths.find(item => item.id === 'cka')!
+    const ckaTopics = pathChapters(ckaPath).flatMap(chapter => chapter.topics.map(topic => topic.id))
+    const indexedTopics = courseChapters.flatMap(chapter => flattenTopics(chapter.topics))
+    expect(ckaPath.title).toBe('CKA study path')
+    expect(ckaTopics).toEqual(indexedTopics)
   })
 
   it('rotates on UTC Mondays and wraps around the scenario library', () => {
