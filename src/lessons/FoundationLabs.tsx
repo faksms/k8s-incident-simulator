@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useReducer, useState } from 'react'
 import { Boxes, Database, FileCode2, Network, Search, Server, ShieldCheck } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
 import LessonCoach from './LessonCoach'
@@ -106,27 +106,87 @@ function TermsLab() {
 function ClusterDiagnosisLab() {
   const [api, setApi] = useState(true)
   const [node, setNode] = useState<'ready' | 'not-ready'>('not-ready')
+  const [inspected, setInspected] = useState(false)
+  const [restarted, setRestarted] = useState(false)
+  const [verified, setVerified] = useState(false)
+  const [message, setMessage] = useState('Inspect the affected node before choosing an action.')
+  function chooseNode(value: 'ready' | 'not-ready') {
+    setNode(value)
+    setInspected(false)
+    setRestarted(false)
+    setVerified(false)
+    setMessage(value === 'ready' ? 'The example reports a Ready node.' : 'Inspect the affected node before choosing an action.')
+  }
+  function inspect() {
+    setInspected(true)
+    setMessage(node === 'not-ready' ? 'Example host evidence: kubelet is inactive. Investigate why before restarting it.' : 'Example host evidence: kubelet is active.')
+  }
+  function restart() {
+    if (!inspected || node !== 'not-ready') {
+      setMessage('Inspect the NotReady node first; do not restart a component without evidence.')
+      return
+    }
+    setRestarted(true)
+    setMessage('The example kubelet was started. Check the node through the API before claiming recovery.')
+  }
+  function verify() {
+    if (!api) {
+      setMessage('The API is unavailable, so this example cannot verify the current Node condition with kubectl.')
+    } else if (!restarted) {
+      setMessage('The example node has not been repaired yet.')
+    } else {
+      setNode('ready')
+      setVerified(true)
+      setMessage('The example node reports Ready after the kubelet starts. Check its workloads too.')
+    }
+  }
   return <Lab name="CLUSTER TROUBLESHOOTING" title="Where should you look first?">
-    <p className="lab-intro">Choose the API and node signals. The next useful check depends on which part is reachable.</p>
-    <div className="lab-controls"><fieldset><legend>API SERVER</legend><div><button aria-pressed={api} onClick={() => setApi(true)}>Reachable</button><button aria-pressed={!api} onClick={() => setApi(false)}>Unreachable</button></div></fieldset><fieldset><legend>NODE STATUS</legend><div><button aria-pressed={node === 'ready'} onClick={() => setNode('ready')}>Ready</button><button aria-pressed={node === 'not-ready'} onClick={() => setNode('not-ready')}>NotReady</button></div></fieldset></div>
+    <p className="lab-intro">Choose the API and node signals. In the example NotReady case, investigate an inactive kubelet, then check whether the node recovers.</p>
+    <div className="lab-controls"><fieldset><legend>API SERVER</legend><div><button aria-pressed={api} onClick={() => setApi(true)}>Reachable</button><button aria-pressed={!api} onClick={() => setApi(false)}>Unreachable</button></div></fieldset><fieldset><legend>EXAMPLE NODE STATUS</legend><div><button aria-pressed={node === 'ready'} onClick={() => chooseNode('ready')}>Ready</button><button aria-pressed={node === 'not-ready'} onClick={() => chooseNode('not-ready')}>NotReady</button></div></fieldset></div>
     <div className="lab-flow"><div className={`lab-node ${api ? 'lab-node-good' : 'lab-node-warning'}`}><Server/><b>API server</b><LabValue value={api ? 'REACHABLE' : 'UNREACHABLE'}/></div><div className={`lab-node ${node === 'ready' ? 'lab-node-good' : 'lab-node-warning'}`}><Boxes/><b>Node</b><small>{api ? 'Example reported condition' : 'Last known condition; may be stale'}</small><LabValue value={node === 'ready' ? 'READY' : 'NOTREADY'}/></div></div>
     <div className="lab-result" role="status"><b>{!api ? 'Use approved host-level checks' : node === 'not-ready' ? 'Inspect the node and its events' : 'Narrow the affected workload'}</b><p>{!api ? 'kubectl depends on the API. Check access and control-plane components using approved host procedures; protect etcd quorum.' : node === 'not-ready' ? 'Use node conditions and events, then investigate kubelet, the runtime, networking, and resources.' : 'The API and this node are reachable. Check affected Pods, events, and other nodes before choosing a cause.'}</p>{api && <p><code>{node === 'not-ready' ? 'kubectl describe node <node-name>' : 'kubectl get pods -A -o wide'}</code></p>}</div>
-    <LessonCoach task="Make the API unreachable and check which investigation path the example suggests." hint="kubectl needs the API, so investigate access and control-plane health using approved procedures." complete={!api} success="When the API is unreachable, use approved checks outside the Kubernetes API."/>
-    <p className="lab-source">Example signals do not prove a root cause. Keep evidence and follow your recovery runbook.</p>
+    <div className="lab-actions"><button type="button" onClick={inspect}>Inspect node host</button><button type="button" onClick={restart}>Start example kubelet</button><button type="button" onClick={verify}>Verify Node status</button></div>
+    <div className="lab-result" role="status"><b>Investigation</b><p>{message}</p>{inspected && <p><code>systemctl status kubelet</code> · <code>journalctl -u kubelet</code></p>}</div>
+    <LessonCoach task="Inspect the NotReady node, start the example kubelet, then verify the node." hint="Start with the host evidence. Verification needs a reachable API in this example." complete={verified} success="The example node reported Ready after the investigation and repair."/>
+    <p className="lab-source">This specific example assumes authorized host access and an inactive kubelet. NotReady has many possible causes; inspect evidence and follow your runbook rather than restarting blindly. No command is run.</p>
   </Lab>
 }
 
+type DiagnosisState = { signal: 'events' | 'logs' | 'metrics'; sawLogs: boolean; fixed: boolean; restarted: boolean; verified: boolean; message: string }
+type DiagnosisAction = { type: 'inspect'; signal: DiagnosisState['signal'] } | { type: 'fix' | 'restart' | 'verify' | 'reset' }
+export const initialDiagnosis: DiagnosisState = { signal: 'events', sawLogs: false, fixed: false, restarted: false, verified: false, message: 'Inspect the available evidence before changing the example.' }
+
+export function workloadDiagnosisReducer(state: DiagnosisState, action: DiagnosisAction): DiagnosisState {
+  switch (action.type) {
+    case 'reset': return initialDiagnosis
+    case 'inspect': return { ...state, signal: action.signal, sawLogs: state.sawLogs || (action.signal === 'logs' && !state.restarted), message: `Showing example ${action.signal}.` }
+    case 'fix': return { ...state, fixed: true, message: 'The ConfigMap now has WORKERS=1. The existing container still has its old environment value.' }
+    case 'restart': return state.fixed
+      ? { ...state, restarted: true, verified: false, message: 'The example Deployment creates a replacement Pod that reads WORKERS=1.' }
+      : { ...state, message: 'The example configuration is still invalid. Investigate before restarting.' }
+    case 'verify': return state.restarted
+      ? { ...state, verified: true, message: 'The replacement Pod is Ready in this example. Verify the app itself in a real cluster.' }
+      : { ...state, message: 'The old example Pod is still failing. A configuration edit alone did not update its environment.' }
+  }
+}
+
 function WorkloadDiagnosisLab() {
-  const [signal, setSignal] = useState<'events' | 'logs' | 'metrics'>('events')
-  const notes = { events: 'Events can show scheduling, image pull, or probe problems.', logs: 'Logs show what a container wrote. After a restart, --previous can request earlier logs if available.', metrics: 'Metrics show resource usage if the metrics API is available. Missing metrics do not mean zero usage.' }
-  const commands = { events: 'kubectl describe pod api -n shop', logs: 'kubectl logs api -n shop --previous', metrics: 'kubectl top pod api -n shop' }
+  const [state, dispatch] = useReducer(workloadDiagnosisReducer, initialDiagnosis)
+  const notes = {
+    events: state.restarted ? 'Normal: replacement Pod started in this example.' : 'Warning: BackOff restarting failed container.',
+    logs: state.restarted ? 'Application started with WORKERS=1.' : 'Previous container: WORKERS must be at least 1; received 0.',
+    metrics: 'Example memory: 12 Mi. Usage alone does not explain this configuration error.',
+  }
+  const commands = { events: 'kubectl describe pod <pod-name> -n shop', logs: state.restarted ? 'kubectl logs deployment/api -c api -n shop' : 'kubectl logs <pod-name> -c api -n shop --previous', metrics: 'kubectl top pod <pod-name> -n shop' }
   return <Lab name="WORKLOAD TROUBLESHOOTING" title="Gather different kinds of clues">
-    <p className="lab-intro">A restarting app needs more than one clue. Select a source and see what it can tell you.</p>
-    <div className="lab-controls"><fieldset><legend>EVIDENCE SOURCE</legend><div>{(['events', 'logs', 'metrics'] as const).map(value => <button key={value} aria-pressed={signal === value} onClick={() => setSignal(value)}>{value}</button>)}</div></fieldset></div>
-    <div className="lab-flow"><div className="lab-node lab-node-warning"><Boxes/><b>App Pod</b><small>Restarting</small><code>CrashLoopBackOff</code></div><div className="lab-node lab-node-good"><Search/><LabValue value={signal}/><small>{notes[signal]}</small></div></div>
-    <div className="lab-result" role="status"><b>What {signal} can tell you</b><p>{notes[signal]} Compare the evidence and its timing before deciding on a fix.</p><p><code>{commands[signal]}</code></p></div>
-    <LessonCoach task="Select logs and find out what they can show after a container restart." hint="Look for the --previous option in the explanation." complete={signal === 'logs'} success="Previous container logs can provide clues after a restart, when they are available."/>
-    <p className="lab-source">Illustrative evidence only; this does not run commands or read a real cluster.</p>
+    <p className="lab-intro">The example API container is restarting. Inspect its evidence, correct the ConfigMap value, replace the Pod, then verify the result.</p>
+    <div className="lab-controls"><fieldset><legend>EVIDENCE SOURCE</legend><div>{(['events', 'logs', 'metrics'] as const).map(value => <button type="button" key={value} aria-pressed={state.signal === value} onClick={() => dispatch({ type: 'inspect', signal: value })}>{value}</button>)}</div></fieldset></div>
+    <div className="lab-flow"><div className={`lab-node ${state.restarted ? 'lab-node-good' : 'lab-node-warning'}`}><Boxes/><b>API Pod</b><small>{state.restarted ? 'Replacement started' : 'Restarting'}</small><code>{state.restarted ? 'Running' : 'CrashLoopBackOff'}</code></div><div className="lab-node"><b>ConfigMap</b><small>WORKERS={state.fixed ? '1' : '0'}</small><small>Container environment: {state.restarted ? '1' : '0'}</small></div><div className="lab-node lab-node-good"><Search/><LabValue value={state.signal}/><small>{notes[state.signal]}</small></div></div>
+    <div className="lab-result" role="status"><b>Example {state.signal}</b><p>{notes[state.signal]}</p><p><code>{commands[state.signal]}</code></p></div>
+    <div className="lab-actions"><button type="button" onClick={() => dispatch({ type: 'fix' })}>Set WORKERS to 1</button><button type="button" onClick={() => dispatch({ type: 'restart' })}>Roll out replacement</button><button type="button" onClick={() => dispatch({ type: 'verify' })}>Verify Pod</button><button type="button" onClick={() => dispatch({ type: 'reset' })}>Reset example</button></div>
+    <div className="lab-result" role="status"><b>Investigation</b><p>{state.message}</p></div>
+    <LessonCoach task="Inspect previous logs, fix the setting, roll out a replacement and verify it." hint="A ConfigMap environment variable does not update in an existing container." complete={state.sawLogs && state.verified} success="You used evidence, corrected the example setting and checked the replacement."/>
+    <p className="lab-source">Fictional application and fixed evidence; no commands are run. A real CrashLoopBackOff has many possible causes. Investigate the actual logs and events before changing anything.</p>
   </Lab>
 }
 

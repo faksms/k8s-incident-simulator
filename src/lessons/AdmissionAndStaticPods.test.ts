@@ -27,4 +27,15 @@ describe('admission and static Pod examples', () => {
     state = staticPodReducer(state, { type: 'sync' })
     expect(state.running).toBe(false)
   })
+
+  it('remembers a deleted mirror until the API returns and kubelet recreates it', () => {
+    let state = staticPodReducer(initialStaticPod, { type: 'delete' })
+    state = staticPodReducer(state, { type: 'api' })
+    state = staticPodReducer(state, { type: 'sync' })
+    expect(state.sawRecreation).toBe(false)
+    state = staticPodReducer(state, { type: 'api' })
+    state = staticPodReducer(state, { type: 'sync' })
+    expect(state.mirror).toBe(true)
+    expect(state.sawRecreation).toBe(true)
+  })
 })

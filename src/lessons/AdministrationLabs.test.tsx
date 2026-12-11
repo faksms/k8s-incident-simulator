@@ -18,9 +18,10 @@ describe('administration simulations', () => {
 
   it('distinguishes runtime, networking and storage failures', () => {
     const settings = { cri: 'yes', cni: 'yes', csi: 'yes' } as const
-    expect(extensionExample({ ...settings, cni: 'no' })).toEqual({ runtime: true, network: false, storage: true })
-    expect(extensionExample({ ...settings, cri: 'no' })).toEqual({ runtime: false, network: false, storage: true })
-    expect(extensionExample({ ...settings, csi: 'no' })).toEqual({ runtime: true, network: true, storage: false })
+    expect(extensionExample({ ...settings, cni: 'no' })).toEqual({ runtime: true, network: false, storage: true, podSetup: false })
+    expect(extensionExample({ ...settings, cri: 'no' })).toEqual({ runtime: false, network: false, storage: true, podSetup: false })
+    expect(extensionExample({ ...settings, csi: 'no' })).toEqual({ runtime: true, network: true, storage: false, podSetup: false })
+    expect(extensionExample(settings).podSetup).toBe(true)
   })
 
   it('renders environment settings while distinguishing release history', () => {

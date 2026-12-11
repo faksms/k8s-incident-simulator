@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Cuboid, RotateCcw, ShieldCheck } from 'lucide-react'
 import LessonCoach from './LessonCoach'
 import { nodePodCapacity, topologyNodes as nodes, topologyPlacements, topologyZones as zones } from './topologyExperiment'
@@ -10,6 +10,7 @@ import './ModuleDiagramPolish.css'
 import './TopologyNeon.css'
 
 export default function TopologyLesson({ onSelect }: { onSelect: (name: string) => void }) {
+  const reduceMotion = useReducedMotion()
   const [replicas, setReplicas] = useState(8)
   const [spreadKey, setSpreadKey] = useState<SpreadKey>('node')
   const [policy, setPolicy] = useState<PlacementPolicy>('strict')
@@ -72,15 +73,15 @@ export default function TopologyLesson({ onSelect }: { onSelect: (name: string) 
     <div className="topology-node-grid">{nodes.map((node, nodeIndex) => {
       const isFailed = failureActive && (failureScope === 'node' ? node.name === failedTarget : node.zone === failedTarget)
       const nodePods = placements.filter(placement => placement.node === nodeIndex)
-      return <motion.section layout key={node.name} className={`topology-node-card ${isFailed ? 'node-failed' : ''} ${spreadKey === 'node' ? 'node-key-active' : ''}`} aria-label={`${node.name}, ${node.zone}, ${countsByNode[nodeIndex]} Pods${isFailed ? ', failed' : ''}`}>
+      return <motion.section layout={!reduceMotion} key={node.name} className={`topology-node-card ${isFailed ? 'node-failed' : ''} ${spreadKey === 'node' ? 'node-key-active' : ''}`} aria-label={`${node.name}, ${node.zone}, ${countsByNode[nodeIndex]} Pods${isFailed ? ', failed' : ''}`}>
         <header><span><i className={`node-status-dot ${isFailed ? 'status-failed' : ''}`}/><b>{node.name}</b></span><small>{node.zone}</small></header>
         <div className="node-capacity-slots">{Array.from({ length: nodePodCapacity }, (_, slot) => {
           const placement = nodePods[slot]
-          return placement ? <motion.button layout key={placement.id} className={`topology-pod-card ${placement.id > replicas ? 'pod-replacement' : ''}`} onClick={() => onSelect(`Pod ${placement.id} on ${node.name} in ${node.zone}`)} initial={{ opacity: 0, scale: .8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .75 }}><Cuboid size={15}/><b>api-{String(placement.id).padStart(2, '0')}</b><small>{placement.id > replicas ? 'REPLACEMENT' : 'READY'}</small></motion.button> : <span className="empty-node-slot" key={`empty-${slot}`}>SCHEDULABLE</span>
+          return placement ? <motion.button layout={!reduceMotion} key={placement.id} className={`topology-pod-card ${placement.id > replicas ? 'pod-replacement' : ''}`} onClick={() => onSelect(`Pod ${placement.id} on ${node.name} in ${node.zone}`)} initial={reduceMotion ? false : { opacity: 0, scale: .8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .75 }}><Cuboid size={15}/><b>api-{String(placement.id).padStart(2, '0')}</b><small>{placement.id > replicas ? 'REPLACEMENT' : 'READY'}</small></motion.button> : <span className="empty-node-slot" key={`empty-${slot}`}>{isFailed ? 'UNAVAILABLE' : 'SCHEDULABLE'}</span>
         })}</div>
         <footer>{countsByNode[nodeIndex]} / {nodePodCapacity} PODS</footer>
       </motion.section>
-    })}{pending > 0 && <motion.section className="pending-node-card" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><span className="pending-pulse"/><b>{pending} PENDING</b><small>Check spread and available slots</small></motion.section>}</div>
+    })}{pending > 0 && <motion.section className="pending-node-card" initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><span className="pending-pulse"/><b>{pending} PENDING</b><small>Check spread and available slots</small></motion.section>}</div>
 
     <div className="topology-zone-summary" aria-label="Pod counts per zone">{zones.map((zone, index) => <div key={zone}><span>{zone}</span><b>{countsByZone[index]} Pods</b></div>)}</div>
     <p className="topology-note">{!failureActive ? spreadKey === 'node' ? 'Node-level spreading distributes replicas across hostnames. Nodes 01 and 02 share zone A, so balanced node placement does not guarantee balanced zone placement.' : 'Zone-level spreading balances replicas across failure domains, while multiple nodes within a zone provide additional local capacity.' : pending > 0 ? `${pending} Pod${pending === 1 ? '' : 's'} cannot be placed after ${failedTarget} failed. Check the spread rule, replacement node choice, and free slots.` : `The example placed replacement Pods after ${failedTarget} failed. Compare node counts above with zone totals.`} This model allows three Pods per node and keeps failed domains in its skew calculation. Each setting change recomputes the example; real scheduler eligibility and capacity depend on cluster settings.</p>

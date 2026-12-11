@@ -108,6 +108,10 @@ export function EtcdRecoveryLab() {
       <div><b>Saved snapshot</b><strong>{state.snapshot === null ? '—' : state.snapshot}</strong><span>{state.snapshot === null ? 'Not saved' : state.verified ? 'Inspected' : 'Not inspected'}</span></div>
       <div><b>Application volume</b><strong>Separate</strong><span>Not included in etcd snapshot</span></div>
     </div>
+    <div className="snapshot-objects" aria-label="Example ConfigMaps in the cluster and snapshot">
+      <div><b>Live ConfigMaps</b><div>{Array.from({ length: state.objects }, (_, index) => <span key={index}>config-{index + 1}</span>)}</div></div>
+      <div><b>Saved copies</b><div>{state.snapshot === null ? <small>No snapshot yet</small> : Array.from({ length: state.snapshot }, (_, index) => <span key={index}>config-{index + 1}</span>)}</div></div>
+    </div>
     <div className="lab-actions">
       <button type="button" onClick={() => dispatch({ type: 'create' })}>Create ConfigMap</button>
       <button type="button" onClick={() => dispatch({ type: 'save' })}>Save snapshot</button>

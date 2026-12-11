@@ -19,7 +19,7 @@ export function staticPodReducer(state: State, action: Action): State {
       return {
         ...state, running: state.manifest, mirror: state.api ? state.manifest : state.mirror,
         sawRecreation: state.sawRecreation || (state.deleted && state.api && state.manifest && !state.mirror),
-        deleted: false,
+        deleted: state.deleted && state.manifest && !state.api,
         message: state.manifest
           ? state.api ? 'The kubelet runs the local Pod and creates its API mirror in this example.' : 'The kubelet runs the local Pod; the API mirror cannot be checked while the API is unavailable.'
           : state.api ? 'The kubelet stops the Pod and removes the mirror in this example.' : 'The kubelet stops the Pod; the API mirror cannot be checked while the API is unavailable.',

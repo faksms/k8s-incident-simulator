@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BookOpen, Check, CircleCheck, Clipboard, Terminal } from 'lucide-react'
 import { deploymentExampleManifest } from './lessons/deploymentManifest'
 import { serviceExampleManifest } from './lessons/serviceManifest'
+import { ckaPractice } from './ckaPractice'
 import './LearningMaterials.css'
 import './LearningMaterialsPolish.css'
 
@@ -50,7 +51,7 @@ export const materials: Record<string, Material> = {
       { term: 'Replacing a Pod', detail: 'A replacement Pod is a new object and can have a different IP. A controller can create replacements, while a Service gives clients a stable way to find the app.' },
     ],
     exampleLabel: 'POD WITH A SHARED VOLUME',
-    example: 'apiVersion: v1\nkind: Pod\nmetadata:\n  name: app-with-agent\nspec:\n  containers:\n    - name: app\n      image: busybox:1.36\n      command: ["sh", "-c", "while true; do date >> /var/log/app/access.log; sleep 5; done"]\n      volumeMounts:\n        - name: shared\n          mountPath: /var/log/app\n    - name: log-agent\n      image: busybox:1.36\n      command: ["sh", "-c", "tail -f /var/log/app/access.log"]\n      volumeMounts:\n        - name: shared\n          mountPath: /var/log/app\n  volumes:\n    - name: shared\n      emptyDir: {}',
+    example: 'apiVersion: v1\nkind: Pod\nmetadata:\n  name: app-with-agent\nspec:\n  initContainers:\n    - name: prepare-log\n      image: busybox:1.36\n      command: ["sh", "-c", "touch /var/log/app/access.log"]\n      volumeMounts:\n        - name: shared\n          mountPath: /var/log/app\n  containers:\n    - name: app\n      image: busybox:1.36\n      command: ["sh", "-c", "while true; do date >> /var/log/app/access.log; sleep 5; done"]\n      volumeMounts:\n        - name: shared\n          mountPath: /var/log/app\n    - name: log-agent\n      image: busybox:1.36\n      command: ["sh", "-c", "tail -f /var/log/app/access.log"]\n      volumeMounts:\n        - name: shared\n          mountPath: /var/log/app\n  volumes:\n    - name: shared\n      emptyDir: {}',
     question: 'A sidecar in the same Pod needs to reach the app on its listening port. Which address should it use?',
     options: ['The app container name as a DNS hostname', 'localhost and the app container port', 'The Pod IP plus a separate Pod network namespace'],
     answer: 1,
@@ -227,6 +228,7 @@ export default function LearningMaterials({ lessonId, passed, onPass, extraMater
   const [copied, setCopied] = useState<'example' | 'commands' | null>(null)
   const [copyError, setCopyError] = useState(false)
   const commands = material.commands
+  const practice = ckaPractice[lessonId]
 
   async function copyContent(content: string, section: 'example' | 'commands') {
     try {
@@ -250,6 +252,15 @@ export default function LearningMaterials({ lessonId, passed, onPass, extraMater
     <section className="materials-example"><header><div><Terminal size={15}/><b>{material.exampleLabel}</b></div><button onClick={()=>copyContent(material.example,'example')} aria-label="Copy example"><Clipboard size={14}/>{copied==='example'?'Copied':'Copy'}</button></header><pre><code>{material.example}</code></pre></section>
     {commands&&<section className="materials-example"><header><div><Terminal size={15}/><b>{material.commandsLabel??'COMMANDS'}</b></div><button onClick={()=>copyContent(commands,'commands')} aria-label="Copy commands"><Clipboard size={14}/>{copied==='commands'?'Copied':'Copy'}</button></header><pre><code>{commands}</code></pre></section>}
     {copyError&&<p className="copy-error">Clipboard permission was unavailable. Select the code above to copy it manually.</p>}
+    {practice && <details className="materials-practice">
+      <summary>Real-cluster practice · {practice.goal}</summary>
+      <p><strong>Separate from the simulation:</strong> this website does not run commands or check your cluster. Use only a disposable cluster and disposable data. Verify your context and permissions first; some exercises change cluster-scoped resources or host services.</p>
+      <p>These examples use POSIX shell commands; adapt them for your shell. Replace every <code>&lt;placeholder&gt;</code> before running: angle brackets can be interpreted as shell redirection. Save YAML snippets to the named files, and review all commands and manifests before use.</p>
+      <p>Most exercises assume a fresh <code>cka-practice</code> namespace. After confirming the disposable context, check <code>kubectl get namespace cka-practice</code>. If it does not exist, create it with <code>kubectl create namespace cka-practice</code>. If it already exists unexpectedly, choose a different namespace and change every command and manifest accordingly. Reset between exercises; inspect reclaim policies and cluster-scoped resources before cleanup.</p>
+      <p><strong>Before you begin:</strong> {practice.prerequisites}</p>
+      <ol>{practice.steps.map(step => <li key={step.title}><h4>{step.title}</h4><p>{step.instruction}</p>{step.code && <pre><code>{step.code}</code></pre>}<p><strong>Check:</strong> {step.check}</p></li>)}</ol>
+      <p>Use current official documentation for your cluster version. Completing these steps is not automatically verified or counted as lesson mastery.</p>
+    </details>}
     <section className="materials-check"><div className="check-heading"><span>KNOWLEDGE CHECK</span>{passed&&<b><CircleCheck size={15}/> CHECK PASSED</b>}</div><h3>{material.question}</h3><div className="check-options">{material.options.map((option,index)=><button key={option} className={selected===index?index===material.answer?'answer-correct':'answer-incorrect':''} onClick={()=>answer(index)} aria-pressed={selected===index}><span>{String.fromCharCode(65+index)}</span>{option}</button>)}</div>{selected!==null&&<p aria-live="polite" className={selected===material.answer?'answer-feedback correct':'answer-feedback'}>{selected===material.answer?<Check size={16}/>:<CircleCheck size={16}/>}<span>{selected===material.answer?`That’s right. ${material.explanation}`:'Not quite. Review the notes above and try another answer.'}</span></p>}</section>
     {material.source && <p className="materials-source">Further reading: <a href={material.source} target="_blank" rel="noreferrer">official documentation</a> (opens in a new tab).</p>}
   </section>

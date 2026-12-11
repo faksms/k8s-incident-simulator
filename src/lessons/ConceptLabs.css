@@ -1,4 +1,15 @@
 .concept-lab { display: grid; gap: 16px; padding: clamp(8px, 2vw, 22px); }
+.bootstrap-workload,.snapshot-objects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.bootstrap-workload > div,.snapshot-objects > div,.integration-checklist { display:grid; align-content:start; gap:9px; padding:12px; border:1px solid #49667c; border-radius:9px; background:#14283a; color:#d5e5ee; font-size:12px; }
+.bootstrap-workload small,.snapshot-objects small { color:#b5c9d5; line-height:1.5; }
+.bootstrap-dns-pod { display:grid; gap:5px; padding:10px; border:1px solid #f6a96a; border-radius:8px; background:#493328; color:#fff7ec; }
+.snapshot-objects > div > div { display:flex; flex-wrap:wrap; gap:6px; min-height:32px; }
+.snapshot-objects span { padding:7px; border:1px solid #6ccca8; border-radius:6px; background:#174437; color:#d8fff0; }
+.integration-checklist ol { margin:0; padding-left:20px; line-height:1.8; }
+.integration-checklist strong { color:#a5e8ce; line-height:1.5; }
+.controller-node-list,.controller-attempts { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; }
+.controller-node-list > div,.controller-attempts > li { display:grid; gap:5px; flex:1 1 130px; padding:11px; border:1px solid #49667c; border-radius:8px; background:#14283a; color:#e4f3ef; font-size:12px; }
+.controller-node-list span,.controller-attempts span { color:#b5c9d5; line-height:1.4; }
 .lab-comparison { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .lab-comparison > div { display:grid; align-content:start; gap:8px; padding:14px; border:1px solid #466576; border-radius:9px; background:#132b3b; }
 .lab-comparison b { color:#d9f4ed; font-size:12px; }
@@ -101,6 +112,7 @@
 @keyframes lab-glow { 50% { box-shadow: 0 0 18px #65d9ad44; } }
 @keyframes lab-signal-vertical { 0% { top: 0; opacity: 0; } 15%, 85% { opacity: 1; } 100% { top: calc(100% - 8px); opacity: 0; } }
 @media (max-width: 620px) {
+  .bootstrap-workload,.snapshot-objects { grid-template-columns:1fr; }
   .namespace-diagram { grid-template-columns:1fr; }
   .policy-flow .policy-path { flex:0 0 auto; width:100%; padding:10px 0; }
   .lab-flow { flex-direction: column; padding: 12px; }

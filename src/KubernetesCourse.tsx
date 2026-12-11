@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ComponentType } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, Search, ShieldCheck, Sparkles } from 'lucide-react'
 import PodsLesson from './lessons/PodsLesson'
 import ProbesLesson from './lessons/ProbesLesson'
@@ -103,6 +103,7 @@ function describeSelection(name:string) {
 }
 
 export default function KubernetesCourse({index,track,onIndexChange,passedLessons,onPass,onArchitecture,onComplete,onSkip,onPractical,onDashboard,onRelatedIncident}:{index:number;track?:string;onIndexChange:(index:number,track?:string)=>void;passedLessons:Set<string>;onPass:(id:string)=>void;onArchitecture:(track?:string)=>void;onComplete:()=>void;onSkip:()=>void;onPractical:()=>void;onDashboard:()=>void;onRelatedIncident:(index:number)=>void}) {
+  const reducedMotion = useReducedMotion()
   const [selected,setSelected] = useState('')
   const [query, setQuery] = useState('')
   const [indexOpen, setIndexOpen] = useState(false)
@@ -185,7 +186,7 @@ export default function KubernetesCourse({index,track,onIndexChange,passedLesson
       <section className="lesson-area">
         {activePath && <p className="course-path-context">Learning path: <b>{activePath.title}</b> · Topic {navigationPosition + 1} of {navigationIds.length}. Next and Previous follow this path.</p>}
         <div className="lesson-copy"><p className="course-kicker"><Sparkles size={14}/>{currentChapter.title.toUpperCase()} · {String(currentPosition+1).padStart(2,'0')} / {String(orderedIds.length).padStart(2,'0')}</p><h1 ref={lessonHeading} tabIndex={-1}>{lesson.title}</h1><p className="lesson-description">{lesson.body}</p><div className="learning-takeaway"><BookOpen size={18}/><span><b>KEY IDEA</b>{lesson.takeaway}</span></div><div className="lesson-instruction"><CircleHelp size={17}/>Try the example: change a setting and see what happens.</div>{lesson.id === 'services' && <button className="course-next practical-lesson-link" onClick={onPractical}>Practice in the simulated terminal <ArrowRight size={15}/></button>}{incidentTopics.includes(lesson.id) && <button className="course-back practical-lesson-link" onClick={() => onRelatedIncident(incidentTopics.indexOf(lesson.id))}>Practice a related incident <ArrowRight size={15}/></button>}</div>
-        <div className="visual-card topic-visual"><div className="visual-top"><span><Sparkles size={15}/> SYSTEMS / EXPLAINED</span><span className="demo-badge">K8S · {String(currentPosition+1).padStart(2,'0')}</span></div>{selected&&<div className="component-explanation"><div role="status"><b>{selected}</b><p>{describeSelection(selected)}</p></div><button type="button" onClick={closeExplanation} aria-label="Close component explanation">Close</button></div>}<motion.div key={lesson.id} className={`lesson-visual topic-lesson-visual topic-lesson-${lesson.id}`} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:.2}}>{Scene ? <Scene onSelect={selectComponent}/> : <SpecializedScene/>}</motion.div><div className="visual-footer"><span><span className="legend-dot"/> SIMULATED CLUSTER</span><span>NO REAL INFRASTRUCTURE</span></div></div>
+        <div className="visual-card topic-visual"><div className="visual-top"><span><Sparkles size={15}/> SYSTEMS / EXPLAINED</span><span className="demo-badge">K8S · {String(currentPosition+1).padStart(2,'0')}</span></div>{selected&&<div className="component-explanation"><div role="status"><b>{selected}</b><p>{describeSelection(selected)}</p></div><button type="button" onClick={closeExplanation} aria-label="Close component explanation">Close</button></div>}<motion.div key={lesson.id} className={`lesson-visual topic-lesson-visual topic-lesson-${lesson.id}`} initial={reducedMotion ? false : {opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:.2}}>{Scene ? <Scene onSelect={selectComponent}/> : <SpecializedScene/>}</motion.div><div className="visual-footer"><span><span className="legend-dot"/> SIMULATED CLUSTER</span><span>NO REAL INFRASTRUCTURE</span></div></div>
       </section>
       {lesson.id === 'deployments' && <DeploymentVisualGuide/>}
       {lesson.id === 'services' && <ServiceVisualGuide/>}

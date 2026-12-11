@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { LayoutGroup, motion, useReducedMotion } from 'framer-motion'
 import { Boxes, ChartNoAxesCombined, Database, Network, Package, Server } from 'lucide-react'
 import LessonCoach from './LessonCoach'
 import LabValue from './LabValue'
@@ -38,8 +38,11 @@ export function bootstrapExample(s: BootstrapSettings) {
 }
 
 export function KubeadmLab() {
+  const reducedMotion = Boolean(useReducedMotion())
   const [s, set] = useState<BootstrapSettings>({ prepared: 'yes', initialized: 'yes', cni: 'no', joined: 'no' })
   const result = bootstrapExample(s)
+  const dnsReady = result.workerJoined && result.networkConfigured
+  const dnsPod = <motion.div className="bootstrap-dns-pod" layout={!reducedMotion} layoutId={reducedMotion ? undefined : 'bootstrap-dns-pod'} transition={{ duration: .5 }}><b>dns-pod</b><small>{dnsReady ? 'Running on worker-a' : 'Waiting for an eligible worker and network'}</small></motion.div>
   return <div className="concept-lab">
     <div className="lab-heading"><div><small>BOOTSTRAP SANDBOX</small><h2>What does kubeadm leave to you?</h2></div><Server size={24}/></div>
     <p className="lab-intro">Prepare the hosts, initialize the control plane, and try joining a worker. Then add a compatible Pod network and compare the results.</p>
@@ -55,9 +58,15 @@ export function KubeadmLab() {
       <Card title="Worker" detail="Joining is separate from network installation" value={result.workerJoined ? 'JOINED' : 'NOT JOINED'} good={result.workerJoined}/>
       <Card title="Pod network" detail="Provided by a compatible add-on" value={result.networkConfigured ? 'INSTALLED' : 'NOT INSTALLED'} good={result.networkConfigured}/>
     </div>
+    <LayoutGroup id="bootstrap-example">
+      <div className="bootstrap-workload" aria-label="Example DNS Pod placement">
+        <div><b>Pending workload</b>{!dnsReady && dnsPod}</div>
+        <div><b>worker-a</b><small>{result.workerJoined ? 'Joined' : 'Not joined'} · Pod network {result.networkConfigured ? 'installed' : 'not installed'}</small>{dnsReady && dnsPod}</div>
+      </div>
+    </LayoutGroup>
     <Result good={result.controlPlane && result.workerJoined && result.networkConfigured} title={!result.controlPlane ? 'Prepare hosts and initialize first' : !result.networkConfigured ? 'Initialization does not install a Pod network' : !result.workerJoined ? 'Network installed; join the worker' : 'The example prerequisites are in place'}>Check node readiness and system Pods after setup. A worker can join before the Pod network is installed, but networking and readiness still need verification.</Result>
     <LessonCoach task="Join the worker, then install the Pod network. Compare the three status cards." hint="Worker joining and Pod networking are separate steps. Select Yes for both." complete={result.workerJoined && result.networkConfigured} success="The worker joined and the network was installed in this example; check readiness separately."/>
-    <p className="lab-source">Simplified simulation, not a live cluster or readiness test. It assumes compatible versions, a working runtime and correct network configuration when selected. Keep join tokens and kubeconfig secure. <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/">Kubeadm guide</a>.</p>
+    <p className="lab-source">Simplified simulation, not a live cluster or readiness test. The illustrative DNS Pod moves only when the worker and compatible network are available; real placement and readiness also depend on node conditions and other requirements. Keep join tokens and kubeconfig secure. <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/">Kubeadm guide</a>.</p>
   </div>
 }
 
@@ -93,7 +102,10 @@ export function ClusterLifecycleLab() {
 
 type ExtensionSettings = { cri: YesNo; cni: YesNo; csi: YesNo }
 export function extensionExample(s: ExtensionSettings) {
-  return { runtime: s.cri === 'yes', network: s.cri === 'yes' && s.cni === 'yes', storage: s.csi === 'yes' }
+  const runtime = s.cri === 'yes'
+  const network = runtime && s.cni === 'yes'
+  const storage = s.csi === 'yes'
+  return { runtime, network, storage, podSetup: runtime && network && storage }
 }
 
 export function ClusterExtensionsLab() {
@@ -112,7 +124,12 @@ export function ClusterExtensionsLab() {
       <Card title="CNI · Pod network" detail={r.network ? 'Runtime can call the network plugin' : s.cri === 'no' ? 'Runtime unavailable before plugin setup' : 'Plugin unavailable for Pod setup'} value={r.network ? 'SETUP AVAILABLE' : 'SETUP BLOCKED'} good={r.network}/>
       <Card title="CSI · volume" detail={r.storage ? 'Storage driver is available' : 'Volume setup needs investigation'} value={r.storage ? 'DRIVER AVAILABLE' : 'DRIVER UNAVAILABLE'} good={r.storage}/>
     </div>
-    <Result good={r.runtime && r.network && r.storage} title={r.runtime && r.network && r.storage ? 'All three integrations are available' : 'Investigate the affected boundary'}>CRI manages sandboxes and containers, CNI configures Pod networking, and CSI provides storage integration. NetworkPolicy enforcement depends on the network implementation.</Result>
+    <div className="integration-checklist" aria-label="Example Pod setup checks">
+      <b>New Pod setup</b>
+      <ol><li>{r.runtime ? 'Available' : 'Blocked'}: kubelet reaches the CRI runtime.</li><li>{r.network ? 'Available' : 'Blocked'}: the runtime can set up the Pod network through CNI.</li><li>{r.storage ? 'Available' : 'Blocked'}: the CSI driver is available for this Pod’s volume.</li></ol>
+      <strong>{r.podSetup ? 'These example prerequisites are available; check startup and readiness next.' : 'At least one setup prerequisite is unavailable; investigate before expecting this Pod to start.'}</strong>
+    </div>
+    <Result good={r.podSetup} title={r.podSetup ? 'All three integrations are available' : 'Investigate the affected boundary'}>CRI manages sandboxes and containers, CNI configures Pod networking, and CSI provides storage integration. NetworkPolicy enforcement depends on the network implementation.</Result>
     <LessonCoach task="Turn off the CNI plugin and compare the network with the runtime and storage." hint="Choose No under CNI while leaving CRI and CSI working." complete={s.cri === 'yes' && s.cni === 'no' && s.csi === 'yes'} success="In this example, Pod network setup is blocked while the other integrations remain available."/>
     <p className="lab-source">Simplified simulation of a new Pod using a CSI volume, not a diagnostic of a real cluster. Working drivers do not guarantee connectivity, provisioning, mounting, or policy support; capabilities depend on the implementation. <a href="https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/">Integration interfaces</a>.</p>
   </div>

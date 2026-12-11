@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Boxes, CircleAlert, Gauge, Plus, RotateCcw, ShieldCheck } from 'lucide-react'
 import LessonCoach from './LessonCoach'
 import './ResourceQuotaLesson.css'
@@ -8,16 +8,23 @@ import './ModuleDiagramPolish.css'
 
 type AdmissionResult = { accepted: boolean; message: string; attempted: number; admitted: number; rejected: number }
 type AdmittedPod = { id: number; cpu: number; memory: number }
+type Quota = { cpu: number; memory: number }
 
 const initialQuota = { cpu: 2000, memory: 2048 }
 const existingUsage = { cpu: 1000, memory: 1024 }
 
+export function quotaExerciseComplete(result: AdmissionResult | null, admittedCount: number, quota: Quota, partialQuota: Quota | null) {
+  return Boolean(partialQuota && (quota.cpu > partialQuota.cpu || quota.memory > partialQuota.memory) && result?.accepted && result.attempted === 3 && admittedCount === 3)
+}
+
 export default function ResourceQuotaLesson({ onSelect }: { onSelect: (name: string) => void }) {
+  const reducedMotion = useReducedMotion()
   const [quota, setQuota] = useState(initialQuota)
   const [podRequests, setPodRequests] = useState({ cpu: 500, memory: 512 })
   const [desired, setDesired] = useState(3)
   const [admittedPods, setAdmittedPods] = useState<AdmittedPod[]>([])
   const [result, setResult] = useState<AdmissionResult | null>(null)
+  const [partialQuota, setPartialQuota] = useState<Quota | null>(null)
 
   const used = useMemo(() => ({
     cpu: existingUsage.cpu + admittedPods.reduce((total, pod) => total + pod.cpu, 0),
@@ -48,6 +55,7 @@ export default function ResourceQuotaLesson({ onSelect }: { onSelect: (name: str
     }
 
     setAdmittedPods([...retained, ...created])
+    if (rejected > 0 && desired === 3 && retained.length + created.length > 0 && !partialQuota) setPartialQuota(quota)
     setResult({ accepted: rejected === 0, attempted: desired, admitted: created.length, rejected, message: rejected === 0 ? `${created.length} Pod${created.length === 1 ? '' : 's'} admitted. All desired replicas now fit within quota.` : `${created.length} Pod${created.length === 1 ? '' : 's'} admitted; ${rejected} Pod${rejected === 1 ? '' : 's'} rejected by quota. The controller will retry while the Deployment remains below its desired replica count.` })
   }
 
@@ -57,11 +65,12 @@ export default function ResourceQuotaLesson({ onSelect }: { onSelect: (name: str
     setDesired(3)
     setAdmittedPods([])
     setResult(null)
+    setPartialQuota(null)
   }
 
   const cpuPercent = Math.min(100, used.cpu / quota.cpu * 100)
   const memoryPercent = Math.min(100, used.memory / quota.memory * 100)
-  const objectiveComplete = Boolean(result?.accepted && result.attempted === desired && admittedPods.length === desired)
+  const objectiveComplete = quotaExerciseComplete(result, admittedPods.length, quota, partialQuota)
 
   return <div className="quota-scene">
     <div className="quota-toolbar"><span><Gauge size={16}/> NAMESPACE: <b>team-api</b></span><span>RESOURCEQUOTA · HARD LIMITS</span></div>
@@ -73,9 +82,9 @@ export default function ResourceQuotaLesson({ onSelect }: { onSelect: (name: str
           <QuotaGauge label="CPU REQUESTS" used={used.cpu} requested={requested.cpu} hard={quota.cpu} unit="m" percent={cpuPercent} onSelect={onSelect}/>
           <QuotaGauge label="MEMORY REQUESTS" used={used.memory} requested={requested.memory} hard={quota.memory} unit="Mi" percent={memoryPercent} onSelect={onSelect}/>
         </div>
-        <div className="quota-resources"><span>RUNNING IN NAMESPACE</span><div className="quota-pods">{[0, 1].map(index => <motion.button layout key={`existing-${index}`} className="quota-pod" onClick={() => onSelect(`Existing namespace Pod ${index + 1}`)}><Boxes size={16}/><b>api-{index + 1}</b><small>500m · 512Mi</small></motion.button>)}{admittedPods.map(pod => <motion.button layout key={`job-${pod.id}`} className="quota-pod quota-pod-new" onClick={() => onSelect(`Admitted workload Pod ${pod.id}`)}><Boxes size={16}/><b>job-{pod.id}</b><small>{pod.cpu}m · {pod.memory}Mi</small></motion.button>)}</div></div>
+        <div className="quota-resources"><span>RUNNING IN NAMESPACE</span><div className="quota-pods">{[0, 1].map(index => <motion.button layout={!reducedMotion} key={`existing-${index}`} className="quota-pod" onClick={() => onSelect(`Existing namespace Pod ${index + 1}`)}><Boxes size={16}/><b>api-{index + 1}</b><small>500m · 512Mi</small></motion.button>)}{admittedPods.map(pod => <motion.button layout={!reducedMotion} key={`job-${pod.id}`} className="quota-pod quota-pod-new" onClick={() => onSelect(`Admitted workload Pod ${pod.id}`)}><Boxes size={16}/><b>job-{pod.id}</b><small>{pod.cpu}m · {pod.memory}Mi</small></motion.button>)}</div></div>
       </section>
-      <div className="quota-flow" aria-label="Admission control checks quota before creating Pods"><span className="quota-flow-line"/><motion.div className={`quota-admission ${result ? result.accepted ? 'admission-allowed' : 'admission-blocked' : ''}`} key={result?.accepted ? `allowed-${admittedPods.length}` : result ? 'blocked' : 'idle'} initial={{scale:.88,opacity:.6}} animate={{scale:1,opacity:1}}><ShieldCheck size={21}/><b>ADMISSION</b><small>check quota</small></motion.div><span className="quota-flow-caption">REQUEST</span></div>
+      <div className="quota-flow" aria-label="Admission control checks quota before creating Pods"><span className="quota-flow-line"/><motion.div className={`quota-admission ${result ? result.accepted ? 'admission-allowed' : 'admission-blocked' : ''}`} key={result?.accepted ? `allowed-${admittedPods.length}` : result ? 'blocked' : 'idle'} initial={reducedMotion ? false : {scale:.88,opacity:.6}} animate={{scale:1,opacity:1}}><ShieldCheck size={21}/><b>ADMISSION</b><small>check quota</small></motion.div><span className="quota-flow-caption">REQUEST</span></div>
       <section className="quota-workload" aria-label="Configure a workload request">
         <div className="quota-workload-title"><Plus size={17}/><span><b>New Deployment</b><small>Configure a workload request</small></span></div>
         <label>REPLICAS <input aria-label="Requested replica count" type="range" min="1" max="5" value={desired} onChange={event => { const nextDesired = Number(event.target.value); setDesired(nextDesired); setAdmittedPods(current => current.slice(0, nextDesired)); setResult(null) }}/><b>{desired}</b></label>

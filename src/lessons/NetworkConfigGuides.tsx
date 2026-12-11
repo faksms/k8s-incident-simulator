@@ -32,7 +32,7 @@ spec:
       port: ${settings.port}`
   return <section className="network-config-guide" aria-labelledby="policy-config-title">
     <div className="lab-heading"><div><small>CONFIGURATION GUIDE · NETWORK POLICY</small><h2 id="policy-config-title">Build an ingress rule</h2></div></div>
-    <p className="lab-intro">In namespace <code>shop</code>, <code>api-pod</code> has label <code>role=api</code> and connects to <code>db-pod</code> on TCP port 5432. Change the policy and watch the YAML and decision update.</p>
+    <p className="lab-intro">This is a separate example with its own settings; it does not change the diagram above. In namespace <code>shop</code>, <code>api-pod</code> has label <code>role=api</code> and connects to <code>db-pod</code> on TCP port 5432. Change the policy and watch the YAML and decision update.</p>
     <div className="lab-controls">
       <fieldset><legend>ALLOW SOURCE LABEL</legend><div>{(['api', 'worker'] as const).map(role => <button type="button" key={role} aria-pressed={settings.allowedRole === role} onClick={() => setSettings(current => ({ ...current, allowedRole: role }))}>role={role}</button>)}</div></fieldset>
       <fieldset><legend>ALLOW DESTINATION TCP PORT</legend><div>{([5432, 6379] as const).map(port => <button type="button" key={port} aria-pressed={settings.port === port} onClick={() => setSettings(current => ({ ...current, port }))}>{port}</button>)}</div></fieldset>
@@ -88,7 +88,7 @@ spec:
       port: ${settings.port}`
   return <section className="network-config-guide" aria-labelledby="gateway-config-title">
     <div className="lab-heading"><div><small>CONFIGURATION GUIDE · GATEWAY API</small><h2 id="gateway-config-title">Connect a route to its Gateway</h2></div></div>
-    <p className="lab-intro">The Gateway listens for <code>shop.example</code>. The <code>shop</code> Service exposes port 8080. Adjust the HTTPRoute so the example request reaches the right Service.</p>
+    <p className="lab-intro">This is a separate example with its own settings; it does not change the diagram above. The Gateway listens for <code>shop.example</code>. The <code>shop</code> Service exposes port 8080. Adjust the HTTPRoute so the example request reaches the right Service.</p>
     <div className="lab-controls">
       <fieldset><legend>HTTPROUTE PARENT</legend><div>{(['shop-gw', 'other-gw'] as const).map(parent => <button type="button" key={parent} aria-pressed={settings.parent === parent} onClick={() => setSettings(current => ({ ...current, parent }))}>{parent}</button>)}</div></fieldset>
       <fieldset><legend>HTTPROUTE HOSTNAME</legend><div>{(['shop.example', 'other.example'] as const).map(host => <button type="button" key={host} aria-pressed={settings.host === host} onClick={() => setSettings(current => ({ ...current, host }))}>{host}</button>)}</div></fieldset>

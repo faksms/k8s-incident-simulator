@@ -8,7 +8,7 @@ import './ProbesLesson.css'
 import './ModuleDiagramPolish.css'
 
 const stages = [
-  { title: 'Container booting', detail: 'The kubelet starts the container process and the container runtime allocates its network namespace.' },
+  { title: 'Container booting', detail: 'The runtime starts the container in the Pod sandbox, after the Pod network has been set up.' },
   { title: 'Startup probe running', detail: 'Kubelet probes /started while the application initializes.' },
   { title: 'Startup gate opened', detail: 'Startup success unlocks readiness and liveness checks.' },
   { title: 'Readiness probe running', detail: 'Kubelet probes /ready to decide whether traffic should reach this Pod.' },
@@ -28,6 +28,16 @@ export function nextProbeStage(stage: number, startupFailure: boolean, readiness
   return stage >= stages.length - 1 ? 0 : stage + 1
 }
 
+export function livenessProbeResult(stage: number, startupPassed: boolean, livenessFailure: boolean) {
+  if (stage === 7 && livenessFailure) return 'FAIL'
+  if (stage === 6 || stage === 7) return 'HEALTHY'
+  return startupPassed ? 'ENABLED' : 'GATED'
+}
+
+export function probeExerciseComplete(tested: ReadonlySet<string>, sawRestart: boolean) {
+  return tested.has('startup') && tested.has('readiness') && tested.has('liveness') && sawRestart
+}
+
 export default function ProbesLesson({ onSelect }: { onSelect: (name: string) => void }) {
   const reducedMotion = useReducedMotion()
   const [stage, setStage] = useState(0)
@@ -38,10 +48,15 @@ export default function ProbesLesson({ onSelect }: { onSelect: (name: string) =>
   const [restartCount, setRestartCount] = useState(0)
   const [countdown, setCountdown] = useState(100)
   const [tested, setTested] = useState<Set<string>>(() => new Set())
+  const [sawRestart, setSawRestart] = useState(false)
 
   useEffect(() => {
     if (reducedMotion) setPlaying(false)
   }, [reducedMotion])
+
+  useEffect(() => {
+    if (stage === 9 && livenessFailure) setSawRestart(true)
+  }, [stage, livenessFailure])
 
   useEffect(() => {
     if (!playing) return
@@ -69,6 +84,7 @@ export default function ProbesLesson({ onSelect }: { onSelect: (name: string) =>
     setLivenessFailure(false)
     setPlaying(!reducedMotion)
     setTested(new Set())
+    setSawRestart(false)
   }
 
   function toggleFailure(type: 'startup' | 'readiness' | 'liveness') {
@@ -113,7 +129,7 @@ export default function ProbesLesson({ onSelect }: { onSelect: (name: string) =>
       <StepSequenceControls active={stage} total={stages.length} playing={playing} intervalMs={2800} onPrevious={previousStep} onNext={nextStep} onToggle={() => setPlaying(value => !value)} onReset={reset} compact />
     </div>
 
-    <motion.section className={`probe-lifecycle-workbench ${startupBlocked || readinessBlocked || killed ? 'probe-lifecycle-failure' : ''}`} initial={{ opacity: .7, y: 5 }} animate={{ opacity: 1, y: 0 }}>
+    <motion.section className={`probe-lifecycle-workbench ${startupBlocked || readinessBlocked || killed ? 'probe-lifecycle-failure' : ''}`} initial={reducedMotion ? false : { opacity: .7, y: 5 }} animate={{ opacity: 1, y: 0 }}>
       <header>
         <div><small>LIVE SEQUENCE · {String(stage + 1).padStart(2, '0')} / {String(stages.length).padStart(2, '0')}</small><b>{current.title}</b></div>
         <span className="probe-phase-status" style={{ '--step-progress': `${countdown}%` } as CSSProperties}> 
@@ -151,11 +167,11 @@ export default function ProbesLesson({ onSelect }: { onSelect: (name: string) =>
               </motion.button>
 
               <motion.button type="button" className={`parallel-probe readiness-probe ${stage === 3 ? 'probe-active' : ''} ${readinessBlocked ? 'probe-failed' : ''} ${readinessPassed ? 'probe-passed' : ''}`} onClick={() => onSelect('Readiness probe')} animate={animateSignals && readinessBlocked ? { scale: [1, .98, 1] } : { scale: 1 }} transition={{ duration: .8, repeat: animateSignals && readinessBlocked ? Infinity : 0 }}>
-                <span className="probe-icon"><HeartPulse size={14}/></span><div><b>Readiness probe</b><small>/ready</small></div><span className="probe-result">{readinessBlocked ? 'NOT READY' : readinessPassed ? 'READY' : stage === 3 ? 'CHECK' : 'GATED'}</span>
+                <span className="probe-icon"><HeartPulse size={14}/></span><div><b>Readiness probe</b><small>/ready</small></div><span className="probe-result">{readinessBlocked ? 'NOT READY' : readinessPassed ? 'READY' : stage === 3 ? 'CHECK' : startupPassed ? 'ENABLED' : 'GATED'}</span>
               </motion.button>
 
               <motion.button type="button" className={`parallel-probe liveness-probe ${stage === 6 || stage === 7 ? 'probe-active' : ''} ${stage === 7 && livenessFailure ? 'probe-failed' : ''}`} onClick={() => onSelect('Liveness probe')} animate={animateSignals && stage === 7 && livenessFailure ? { scale: [1, .98, 1] } : { scale: 1 }} transition={{ duration: .8, repeat: animateSignals && stage === 7 && livenessFailure ? Infinity : 0 }}>
-                <span className="probe-icon"><RefreshCw size={14}/></span><div><b>Liveness probe</b><small>/healthz</small></div><span className="probe-result">{stage === 7 && livenessFailure ? 'FAIL' : stage === 6 || stage === 7 ? 'HEALTHY' : 'GATED'}</span>
+                <span className="probe-icon"><RefreshCw size={14}/></span><div><b>Liveness probe</b><small>/healthz</small></div><span className="probe-result">{livenessProbeResult(stage, startupPassed, livenessFailure)}</span>
               </motion.button>
             </div>
           </div>
@@ -168,7 +184,7 @@ export default function ProbesLesson({ onSelect }: { onSelect: (name: string) =>
         </div>
       </div>
 
-      <motion.div key={current.title} className={`probe-explanation ${startupBlocked || readinessBlocked || killed ? 'probe-explanation-fail' : ''}`} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} aria-live={playing ? 'off' : 'polite'}>
+      <motion.div key={current.title} className={`probe-explanation ${startupBlocked || readinessBlocked || killed ? 'probe-explanation-fail' : ''}`} initial={reducedMotion ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} aria-live={playing ? 'off' : 'polite'}>
         <i/><div><b>{current.title}</b><p>{startupBlocked ? 'Startup has not passed. Readiness and liveness remain gated; this Pod is not eligible for normal Service traffic.' : readinessBlocked ? 'Readiness failed. The container remains running; its EndpointSlice entry can remain with ready=false, so normal Service traffic does not use it.' : stage === 7 && livenessFailure ? 'The liveness check failed in this example. Continue to see the restart branch.' : killed ? 'Liveness failed. The container is killed and restarted in the same Pod sandbox; the Pod IP remains 10.244.1.8.' : current.detail}</p></div>
         <span>{restartCount ? `RESTART #${restartCount}` : 'RESTART #0'}</span>
       </motion.div>
@@ -179,7 +195,7 @@ export default function ProbesLesson({ onSelect }: { onSelect: (name: string) =>
       <button aria-pressed={readinessFailure} className={readinessFailure ? 'failure-active' : ''} onClick={() => toggleFailure('readiness')}><HeartPulse size={14}/> Readiness failure</button>
       <button aria-pressed={livenessFailure} className={livenessFailure ? 'failure-active' : ''} onClick={() => toggleFailure('liveness')}><RefreshCw size={14}/> Liveness / kill</button>
     </div>
-    <p className="probe-model-note">This simplified example pauses at a failed startup or readiness check so you can compare them. In a real Pod, repeated startup failures can restart the container after the configured threshold. Liveness restarts also depend on probe thresholds and restart policy.</p>
-    <LessonCoach task="Watch the boot lifecycle, then trigger startup, readiness, or liveness failures and see which traffic branch changes." hint="Startup gates the other probes. Readiness affects endpoint eligibility. Liveness kills and restarts the container while preserving the Pod IP." complete={tested.size === 3} success="You compared startup gating, traffic readiness, and container recovery."/>
+    <p className="probe-model-note">After startup succeeds, readiness and liveness are enabled independently; liveness does not wait for readiness. This simplified sequence highlights one check at a time and pauses at a failed startup or readiness check. Real probe timing, failure thresholds and restart policies also matter.</p>
+    <LessonCoach task="Try startup and readiness failures, then step through a liveness failure to the restart." hint="Startup gates the other probes. Readiness affects endpoint eligibility. After choosing liveness failure, use Next to see the container stop and restart." complete={probeExerciseComplete(tested, sawRestart)} success="You compared startup gating, traffic readiness, and container recovery."/>
   </div>
 }
