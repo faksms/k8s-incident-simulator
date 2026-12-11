@@ -7,17 +7,17 @@ export const courseChapters: CourseChapter[] = [
     { id: 'namespaces', children: [{ id: 'resource-quota' }] },
   ] },
   { id: 'administration', title: 'Cluster administration', description: 'Build, maintain, and extend clusters.', topics: [
-    { id: 'kubeadm' }, { id: 'cluster-lifecycle' }, { id: 'cluster-extensions' }, { id: 'helm-kustomize' }, { id: 'operators' },
+    { id: 'kubeadm', children: [{ id: 'static-pods' }] }, { id: 'cluster-lifecycle', children: [{ id: 'kubeadm-upgrade' }, { id: 'etcd-recovery' }] }, { id: 'cluster-extensions' }, { id: 'helm-kustomize' }, { id: 'operators' },
   ] },
   { id: 'workloads', title: 'Workloads', description: 'Understand how applications run and recover.', topics: [
-    { id: 'pods', children: [{ id: 'probes' }, { id: 'resource-requests' }] },
-    { id: 'deployments', children: [{ id: 'topology' }] }, { id: 'statefulsets' }, { id: 'scheduling', children: [{ id: 'priority-classes' }] }, { id: 'autoscaling' }, { id: 'rollouts' },
+    { id: 'pods', children: [{ id: 'probes' }, { id: 'resource-requests' }, { id: 'limit-range' }] },
+    { id: 'deployments', children: [{ id: 'topology' }] }, { id: 'statefulsets' }, { id: 'workload-controllers' }, { id: 'scheduling', children: [{ id: 'multiple-schedulers' }, { id: 'priority-classes' }] }, { id: 'autoscaling' }, { id: 'rollouts' },
   ] },
   { id: 'networking', title: 'Networking', description: 'Discover services and follow requests.', topics: [
     { id: 'services', children: [{ id: 'dns' }, { id: 'traffic' }] }, { id: 'service-types' }, { id: 'network-policy' }, { id: 'gateway' },
   ] },
   { id: 'data', title: 'Storage & configuration', description: 'Manage application data and settings.', topics: [
-    { id: 'storage' }, { id: 'provisioning' }, { id: 'configuration' },
+    { id: 'storage', children: [{ id: 'volume-binding' }] }, { id: 'provisioning' }, { id: 'configuration' },
   ] },
   { id: 'security', title: 'Security', description: 'Protect access and workloads.', topics: [
     { id: 'rbac' }, { id: 'security' },

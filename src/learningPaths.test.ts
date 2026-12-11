@@ -3,6 +3,7 @@ import { courseLessonIds } from './KubernetesCourse'
 import { courseChapters, flattenTopics } from './courseCatalog'
 import { learningPaths, nextPathTopic, pathChapters, weeklyIncidentIndex } from './learningPaths'
 import { incidentCount, incidentTopics } from './App'
+import { ckaCurriculum } from './ckaCurriculum'
 
 describe('learning paths', () => {
   it('only links to existing lessons and recommends the first unpassed topic', () => {
@@ -29,6 +30,19 @@ describe('learning paths', () => {
     const indexedTopics = courseChapters.flatMap(chapter => flattenTopics(chapter.topics))
     expect(ckaPath.title).toBe('CKA study path')
     expect(ckaTopics).toEqual(indexedTopics)
+  })
+
+  it('links every published competency group to existing lessons', () => {
+    const topics = new Set(learningPaths[0].topics.map(topic => topic.id))
+    expect(ckaCurriculum.map(domain => domain.weight)).toEqual([25, 15, 20, 10, 30])
+    expect(ckaCurriculum.map(domain => domain.skills.length)).toEqual([8, 5, 6, 3, 5])
+    for (const domain of ckaCurriculum) {
+      for (const skill of domain.skills) {
+        expect(skill.topics.length).toBeGreaterThan(0)
+        expect(skill.topics.every(id => topics.has(id))).toBe(true)
+      }
+    }
+    expect(ckaCurriculum[1].skills.find(skill => skill.title.includes('scheduling'))?.topics).toContain('multiple-schedulers')
   })
 
   it('rotates on UTC Mondays and wraps around the scenario library', () => {

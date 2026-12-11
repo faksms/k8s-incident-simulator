@@ -1,0 +1,10 @@
+.multi-scheduler-why { padding:14px; border:1px solid #386a62; border-radius:9px; background:#102d2b; }
+.multi-scheduler-why h3 { margin:0 0 8px; color:#e4faf3; font-size:15px; }
+.multi-scheduler-why p { margin:8px 0 0; color:#c6ddd8; font-size:13px; line-height:1.6; }
+.multi-scheduler-diagram { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; padding:14px; border:1px solid #31546b; border-radius:12px; background:#0b1826; }
+.multi-scheduler-place { display:grid; align-content:start; gap:9px; min-height:130px; min-width:0; padding:12px; border:1px solid #49667c; border-radius:9px; background:#14283a; }
+.multi-scheduler-place > b { color:#e7f6f1; font-size:13px; }
+.multi-scheduler-place > small { color:#c2d5db; font-size:11px; overflow-wrap:anywhere; }
+.multi-scheduler-pod { display:grid; gap:5px; padding:10px; border:1px solid #f6a96a; border-radius:8px; background:#493328; color:#fff7ec; font-size:12px; }
+.multi-scheduler-pod small { color:#f4d0ac; line-height:1.4; }
+@media (max-width:620px) { .multi-scheduler-diagram { grid-template-columns:1fr; } .multi-scheduler-place { min-height:70px; } }

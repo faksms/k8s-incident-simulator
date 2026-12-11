@@ -1,0 +1,10 @@
+.network-config-guide { display:grid; gap:16px; margin:18px 0; padding:clamp(16px,2.4vw,28px); border:1px solid #395e7c; border-radius:12px; background:#0c192a; }
+.network-config-guide code { color:#b9eee1; overflow-wrap:anywhere; }
+.network-config-columns { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:12px; }
+.network-config-columns pre { margin:0; padding:14px; overflow-x:auto; border:1px solid #38516b; border-radius:8px; background:#101f30; font:12px/1.6 'IBM Plex Mono',monospace; }
+.network-config-columns pre code { overflow-wrap:normal; }
+.network-config-details { padding:14px; border:1px solid #38516b; border-radius:8px; background:#102334; }
+.network-config-details h3 { margin:0 0 10px; color:#e4f6f1; font-size:15px; }
+.network-config-details p { color:#c2d5df; font-size:13px; line-height:1.6; }
+.network-config-guide :is(button,a):focus-visible { outline:2px solid #65d8e6; outline-offset:3px; }
+@media(max-width:700px) { .network-config-columns { grid-template-columns:1fr; } }

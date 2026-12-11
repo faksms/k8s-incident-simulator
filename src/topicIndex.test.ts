@@ -24,7 +24,7 @@ describe('topic index', () => {
 
   it('includes children when their parent matches', () => {
     const workloads = courseChapters.find(chapter => chapter.id === 'workloads')!
-    expect(flattenTopics(filterTopics(workloads.topics, id => id === 'pods'))).toEqual(['pods', 'probes', 'resource-requests'])
+    expect(flattenTopics(filterTopics(workloads.topics, id => id === 'pods'))).toEqual(['pods', 'probes', 'resource-requests', 'limit-range'])
   })
 
   it('lists every lesson once in the chapter navigation', () => {

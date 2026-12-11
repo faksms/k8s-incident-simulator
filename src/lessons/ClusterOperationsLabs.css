@@ -1,0 +1,7 @@
+.operations-timeline { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; margin:0; padding:0; list-style:none; }
+.operations-timeline li { display:grid; gap:5px; padding:10px; border:1px solid #435b6e; border-radius:8px; background:#142437; color:#d5e5ee; font-size:12px; }
+.operations-timeline li small { color:#b5c9d5; }
+.operations-timeline .operations-current { border-color:#e1b36c; background:#3a2c20; }
+.operations-timeline .operations-done { border-color:#66cda9; background:#153d30; }
+.lab-controls fieldset:disabled { opacity:.65; }
+@media (max-width:620px) { .operations-timeline { grid-template-columns:1fr; } }

@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Terminal } from 'lucide-react'
 import { incidentProgressId, learningPaths, nextPathTopic, pathChapters, serviceLabProgressId } from './learningPaths'
+import { ckaCurriculum } from './ckaCurriculum'
 import type { PracticeProgress } from './practiceProgress'
 import './LearningDashboard.css'
 
@@ -51,10 +52,23 @@ export default function LearningDashboard({ passed, practiceProgress, lessonIds,
             {path.id === 'cka' && <p>This unified path brings every course topic together in chapter order, with one canonical lesson and progress check per topic. It is introductory coverage, not a complete CKA preparation course. The exam is hands-on; this site uses simulations. See the <a href="https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/" target="_blank" rel="noreferrer">official CKA information</a>.</p>}
             <div className="dashboard-count">{count} / {path.topics.length} checks passed</div>
             <progress value={count} max={path.topics.length} aria-label={`${path.title} checks passed`}/>
+            {path.id === 'cka' && <section className="curriculum-map" aria-labelledby="curriculum-title">
+              <h4 id="curriculum-title">Find a CKA skill</h4>
+              <p>Open a domain to find related lessons. These are starting points, not proof that every task is covered in depth. Practice each skill on a real cluster too.</p>
+              {ckaCurriculum.map(domain => <details key={domain.title}>
+                <summary>{domain.title} <span>{domain.weight}%</span></summary>
+                <ul>{domain.skills.map(skill => <li key={skill.title}><b>{skill.title}</b><div>{skill.topics.map(id => {
+                  const topic = path.topics.find(item => item.id === id)
+                  if (!topic) throw new Error(`Unknown CKA curriculum topic: ${id}`)
+                  return <button key={id} onClick={() => onTopic(id, path.id)}>{topic.title} <ArrowRight size={13}/></button>
+                })}</div></li>)}</ul>
+              </details>)}
+              <p>Weights follow the <a href="https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/" target="_blank" rel="noreferrer">official CKA domains</a>; check the current curriculum before your exam.</p>
+            </section>}
             <div className="path-chapters">{pathChapters(path).map((chapter, index) => <section key={chapter.id} className="path-chapter">
-              <h4>Chapter {index + 1}: {chapter.title}</h4>
-              <small>{chapter.topics.filter(topic => passed.has(topic.id)).length} / {chapter.topics.length} checks passed</small>
+              <details><summary><b>Chapter {index + 1}: {chapter.title}</b> <small>{chapter.topics.filter(topic => passed.has(topic.id)).length} / {chapter.topics.length} checks passed</small></summary>
               <ul>{chapter.topics.map(topic => <li key={topic.id}><button onClick={() => onTopic(topic.id, path.id)}>{passed.has(topic.id) ? <CheckCircle2 size={15}/> : <span aria-hidden="true">○</span>}{topic.title}</button></li>)}</ul>
+              </details>
             </section>)}</div>
             <button className="dashboard-primary" onClick={() => onTopic(next.id, path.id)}>{count === path.topics.length ? 'Review' : 'Continue'}: {next.title} <ArrowRight size={15}/></button>
           </article>

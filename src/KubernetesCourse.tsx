@@ -10,6 +10,15 @@ import ServiceLesson from './lessons/ServiceLesson'
 import ServiceVisualGuide from './lessons/ServiceVisualGuide'
 import PriorityAnimation, { PriorityIntro } from './lessons/PriorityLesson'
 import SchedulingGuide from './lessons/SchedulingGuide'
+import MultipleSchedulersLab from './lessons/MultipleSchedulersLab'
+import { EtcdRecoveryLab, KubeadmUpgradeLab } from './lessons/ClusterOperationsLabs'
+import { GatewayConfigGuide, NetworkPolicyConfigGuide } from './lessons/NetworkConfigGuides'
+import VolumeBindingLab from './lessons/VolumeBindingLab'
+import RbacConfigGuide from './lessons/RbacConfigGuide'
+import ConfigUpdateGuide from './lessons/ConfigUpdateGuide'
+import StaticPodLab from './lessons/StaticPodLab'
+import LimitRangeLab from './lessons/LimitRangeLab'
+import WorkloadControllersLab from './lessons/WorkloadControllersLab'
 import AutoscalingGuide from './lessons/AutoscalingGuide'
 import RolloutLab from './lessons/RolloutLab'
 import TrafficLesson from './lessons/TrafficLesson'
@@ -48,7 +57,8 @@ const lessons:Lesson[] = [
 const allExtendedLessons = [...extendedLessons, ...ckaLessons]
 export const specializedLessonScenes: Record<string, ComponentType> = {
   ...foundationLabs, ...administrationLabs, ...networkStorageLessonLabs,
-  dns: DiscoveryLab, storage: StorageLab, rbac: AccessLab, scheduling: SchedulingLab, 'priority-classes': PriorityIntro,
+  dns: DiscoveryLab, storage: StorageLab, rbac: AccessLab, scheduling: SchedulingLab, 'multiple-schedulers': MultipleSchedulersLab, 'priority-classes': PriorityIntro,
+  'kubeadm-upgrade': KubeadmUpgradeLab, 'etcd-recovery': EtcdRecoveryLab, 'volume-binding': VolumeBindingLab, 'static-pods': StaticPodLab, 'limit-range': LimitRangeLab, 'workload-controllers': WorkloadControllersLab,
   namespaces: NamespaceLab, configuration: ConfigurationLab, rollouts: RolloutLab,
 }
 const allLessons = [...lessons, ...allExtendedLessons]
@@ -181,6 +191,10 @@ export default function KubernetesCourse({index,track,onIndexChange,passedLesson
       {lesson.id === 'services' && <ServiceVisualGuide/>}
       {lesson.id === 'scheduling' && <SchedulingGuide/>}
       {lesson.id === 'autoscaling' && <AutoscalingGuide/>}
+      {lesson.id === 'network-policy' && <NetworkPolicyConfigGuide/>}
+      {lesson.id === 'gateway' && <GatewayConfigGuide/>}
+      {lesson.id === 'rbac' && <RbacConfigGuide/>}
+      {lesson.id === 'configuration' && <ConfigUpdateGuide/>}
       {lesson.id === 'terminology' && <TerminologyGuide onTopic={move}/>}
       <LearningMaterials key={lesson.id} lessonId={lesson.id} extraMaterial={extendedLesson?.material} passed={passedLessons.has(lesson.id)} onPass={()=>onPass(lesson.id)}/>
       {lesson.id === 'priority-classes' && <PriorityAnimation/>}
