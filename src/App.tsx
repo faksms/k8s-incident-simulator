@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, AlertTriangle, BookOpen, CheckCircle2, ChevronRight, CircleHelp, Clock3, Cloud, Command, Lightbulb, RotateCcw, ShieldCheck, Terminal, XCircle } from 'lucide-react'
 import type { PracticeRun } from './practiceProgress'
+import RealClusterPractice from './RealClusterPractice'
 
 type Scenario = { title: string; severity: 'P1' | 'P2'; service: string; summary: string; cause: string; clues: string[]; diagnosis: string; action: string; actionLabel: string; lesson: string; commands: { label: string; output: string }[] }
 
@@ -80,6 +81,7 @@ export default function App({ initialIndex, initialGuided, onScenarioChange, onR
     <header className="app-header"><a className="brand" href="#home" onClick={event => { event.preventDefault(); restart() }}><span className="brand-mark"><Cloud size={20}/></span><span><b>Site Reliability Engineering (SRE) Learning Lab</b><small>SIMULATED CLUSTER · NO LIVE INFRASTRUCTURE</small></span></a><div className="header-meta"><span><Activity size={15}/> Scenario {index + 1} of {scenarios.length}</span><span><Clock3 size={15}/> Practice time {elapsed}</span></div><button className="text-button" onClick={restart}><RotateCcw size={15}/> Exit</button></header>
     <nav className="progress-nav" aria-label="Learning path progress">{stages.map((label, i) => <div key={label} className={`progress-step ${i === stage ? 'current' : ''} ${i < stage ? 'complete' : ''}`}><span>{i < stage ? <CheckCircle2 size={16}/> : i + 1}</span><b>{label}</b></div>)}</nav>
     <section className="incident-banner"><div className="severity"><AlertTriangle size={18}/><span>{scenario.severity} · SIMULATED INCIDENT</span></div><h1>{!guided && !diagnosed ? `${scenario.service} disruption` : index===0?'Checkout service disruption':scenario.title}</h1><p>{!guided && !diagnosed ? 'Something is not working as expected. Check the clues to find out why.' : scenario.summary}</p><div className="service-chip"><span className="status-dot"/> Affected service: <b>{scenario.service}</b></div></section>
+    <div className="incident-practice-link"><RealClusterPractice/></div>
     <div className="content-grid"><section className="main-column">
       <section className="card step-card"><div className="card-heading"><span className="step-number">{stage + 1}</span><div><p className="eyebrow">YOUR PRACTICE STEPS</p><h2>{stage === 0 ? 'Understand the problem' : stage === 1 ? 'Look for clues' : stage === 2 ? 'Check your answer' : stage === 3 ? 'Choose a safe next step' : 'What to remember'}</h2></div></div>
       {stage === 0 && <div className="step-content"><p>First, find out who is affected and which service has a problem. Look for clues before changing anything, so you have a reason for your next step.</p><div className="callout"><CircleHelp size={18}/><span><b>Start by asking</b> Who or what is affected? Is the problem getting worse?</span></div><button className="primary-button" onClick={investigate}>Start checking <ChevronRight size={18}/></button></div>}

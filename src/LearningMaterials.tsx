@@ -3,6 +3,7 @@ import { BookOpen, Check, CircleCheck, Clipboard, Terminal } from 'lucide-react'
 import { deploymentExampleManifest } from './lessons/deploymentManifest'
 import { serviceExampleManifest } from './lessons/serviceManifest'
 import { ckaPractice } from './ckaPractice'
+import RealClusterPractice from './RealClusterPractice'
 import './LearningMaterials.css'
 import './LearningMaterialsPolish.css'
 
@@ -254,11 +255,7 @@ export default function LearningMaterials({ lessonId, passed, onPass, extraMater
     {copyError&&<p className="copy-error">Clipboard permission was unavailable. Select the code above to copy it manually.</p>}
     {practice && <details className="materials-practice">
       <summary>Real-cluster practice · {practice.goal}</summary>
-      <div className="materials-playground">
-        <a href="https://killercoda.com/playgrounds/scenario/cka" target="_blank" rel="noopener noreferrer">Open free practice cluster (opens in a new tab)</a>
-        <p>Killercoda requires sign-in; choose the option you prefer. Free sessions last up to one hour, and the environment and your work are deleted when the session ends or you close the tab. Save anything you want to keep elsewhere; never use real secrets.</p>
-        <p>Check the prerequisites below: this playground may not support every exercise.</p>
-      </div>
+      <RealClusterPractice/>
       <p><strong>Separate from the simulation:</strong> this website does not run commands or check your cluster. Use only a disposable cluster and disposable data. Verify your context and permissions first; some exercises change cluster-scoped resources or host services.</p>
       <p>These examples use POSIX shell commands; adapt them for your shell. Replace every <code>&lt;placeholder&gt;</code> before running: angle brackets can be interpreted as shell redirection. Save YAML snippets to the named files, and review all commands and manifests before use.</p>
       <p>Most exercises assume a fresh <code>cka-practice</code> namespace. After confirming the disposable context, check <code>kubectl get namespace cka-practice</code>. If it does not exist, create it with <code>kubectl create namespace cka-practice</code>. If it already exists unexpectedly, choose a different namespace and change every command and manifest accordingly. Reset between exercises; inspect reclaim policies and cluster-scoped resources before cleanup.</p>

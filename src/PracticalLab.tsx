@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeft, RotateCcw, ShieldCheck, Terminal } from 'lucide-react'
 import { initialLabState, runLabCommand } from './serviceLabEngine'
+import RealClusterPractice from './RealClusterPractice'
 import './PracticalLab.css'
 
 type Entry = { command: string; output: string }
@@ -49,6 +50,7 @@ export default function PracticalLab({ onBack, onVerified }: { onBack: () => voi
         </div>
         <details><summary>Need a hint?</summary><p>Use <code>help</code> to see supported commands. Describe the Service and compare its selector with the labels shown on the Pod.</p></details>
         <p className="practical-disclaimer">This exercise runs only in your browser. It is not a real cluster or a full terminal. Only the commands shown by <code>help</code> work. Nothing is installed or run on your computer.</p>
+        <RealClusterPractice/>
         {state.verified && <div className="practical-success" role="status"><strong>Endpoint verified</strong><p>The Service selector now matches the Ready Pod. In a real cluster, also test traffic and investigate why the mismatch occurred.</p></div>}
       </section>
       <section className="practical-terminal" aria-labelledby="terminal-title">

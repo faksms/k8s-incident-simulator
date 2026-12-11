@@ -1,0 +1,7 @@
+.real-cluster-practice{margin:14px 0;padding:14px;border:1px solid #38594e;border-radius:6px;background:#10251f;color:#bcd0df;font-size:12px;line-height:1.65}
+.real-cluster-practice a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid #78caa7;border-radius:5px;color:#dcf7e9;font-weight:700;text-decoration:none}
+.real-cluster-practice a:hover{background:#1b3c2e}
+.real-cluster-practice a:focus-visible{outline:2px solid #8fe5c5;outline-offset:3px}
+.real-cluster-practice p{margin:10px 0;color:#bcd0df}
+.real-cluster-practice p:last-child{margin-bottom:0}
+.incident-practice-link{max-width:1500px;margin:0 auto;padding:0 clamp(14px,3vw,28px)}
