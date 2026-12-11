@@ -8,6 +8,11 @@ export type Route = ReturnRoute
 
 const home: ReturnRoute = { page: 'architecture' }
 
+function normalizeTrack(track: string | null): string | null {
+  if (track === 'beginner' || track === 'operator' || track === 'responder') return 'cka'
+  return track
+}
+
 function trackMatches(track: string | null, topic: string): boolean {
   return track === null || learningPaths.some(path => path.id === track && path.topics.some(item => item.id === topic))
 }
@@ -27,7 +32,7 @@ export function parseRoute(hash: string, lessonIds: string[], incidentCount: num
   if (!hash || hash === '#' || hash === '#/' || hash === '#home') return home
   const [path, query = ''] = hash.slice(1).split('?', 2)
   const params = new URLSearchParams(query)
-  const track = params.get('track')
+  const track = normalizeTrack(params.get('track'))
   if (path === '/') return readReturn('architecture', track, lessonIds) ?? { page: 'not-found' }
   if (path === '/dashboard') return { page: 'dashboard' }
   if (path.startsWith('/learn/')) {

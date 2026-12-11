@@ -6,6 +6,7 @@ import { incidentCount, incidentTopics } from './App'
 
 describe('learning paths', () => {
   it('only links to existing lessons and recommends the first unpassed topic', () => {
+    expect(learningPaths.map(path => path.id)).toEqual(['cka'])
     const available = new Set(['architecture', ...courseLessonIds])
     for (const path of learningPaths) {
       expect(path.topics.length).toBeGreaterThan(0)
@@ -18,7 +19,7 @@ describe('learning paths', () => {
     expect(incidentTopics).toHaveLength(incidentCount)
     expect(incidentTopics.every(id => available.has(id))).toBe(true)
     const path = learningPaths[0]
-    expect(nextPathTopic(path, new Set(['architecture'])).id).toBe('pods')
+    expect(nextPathTopic(path, new Set(['architecture'])).id).toBe('getting-started')
     expect(nextPathTopic(path, new Set(path.topics.map(topic => topic.id))).id).toBe('architecture')
   })
 

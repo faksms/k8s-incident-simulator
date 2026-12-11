@@ -42,13 +42,13 @@ export default function LearningDashboard({ passed, practiceProgress, lessonIds,
         <p>Counts include repeat runs and only record completed reviews. Guided runs include automatic tips; use these signals to decide what to revisit, not as a score.</p>
       </section>
       <section aria-labelledby="paths-title">
-        <div className="dashboard-section-heading"><div><p className="dashboard-kicker">CHOOSE YOUR DIRECTION</p><h2 id="paths-title">Your chapter-by-chapter journey</h2></div><p>Start with the beginner path, then choose a direction. A passed check counts in every path that uses that topic.</p></div>
+        <div className="dashboard-section-heading"><div><p className="dashboard-kicker">YOUR STUDY PATH</p><h2 id="paths-title">One chapter-by-chapter journey</h2></div><p>Continue through foundations, operations, workloads, networking, storage, security, and troubleshooting in one place.</p></div>
         <div className="dashboard-paths">{learningPaths.map(path => {
           const count = path.topics.filter(topic => passed.has(topic.id)).length
           const next = nextPathTopic(path, passed)
           return <article className="dashboard-card" key={path.id}>
             <BookOpen size={22}/><h3>{path.title}</h3><p>{path.description}</p><p><strong>Where this helps:</strong> {path.career}</p>
-            {path.id === 'cka' && <p>This path brings every course topic together in chapter order; lessons and checks are shared with the other paths. It is introductory coverage, not a complete CKA preparation course. The exam is hands-on; this site uses simulations. See the <a href="https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/" target="_blank" rel="noreferrer">official CKA information</a>.</p>}
+            {path.id === 'cka' && <p>This unified path brings every course topic together in chapter order, with one canonical lesson and progress check per topic. It is introductory coverage, not a complete CKA preparation course. The exam is hands-on; this site uses simulations. See the <a href="https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/" target="_blank" rel="noreferrer">official CKA information</a>.</p>}
             <div className="dashboard-count">{count} / {path.topics.length} checks passed</div>
             <progress value={count} max={path.topics.length} aria-label={`${path.title} checks passed`}/>
             <div className="path-chapters">{pathChapters(path).map((chapter, index) => <section key={chapter.id} className="path-chapter">

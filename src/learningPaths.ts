@@ -10,44 +10,9 @@ export type LearningPath = {
 
 export const learningPaths: LearningPath[] = [
   {
-    id: 'beginner', title: 'Kubernetes beginner',
-    description: 'Learn the basic parts of a cluster and how an app receives traffic.',
-    career: 'Start here if you are new. These basics support every Kubernetes role.',
-    topics: [
-      { id: 'architecture', title: 'Cluster architecture' },
-      { id: 'pods', title: 'Pods and containers' },
-      { id: 'deployments', title: 'Deployments' },
-      { id: 'services', title: 'Services and endpoints' },
-    ],
-  },
-  {
-    id: 'operator', title: 'Kubernetes operator',
-    description: 'Learn how to manage access, networking, data, and resources.',
-    career: 'A next step toward running and maintaining clusters as a platform or Kubernetes engineer.',
-    topics: [
-      { id: 'namespaces', title: 'Namespaces' },
-      { id: 'dns', title: 'Service discovery and DNS' },
-      { id: 'storage', title: 'Storage' },
-      { id: 'rbac', title: 'RBAC' },
-      { id: 'resource-requests', title: 'Resource requests and limits' },
-    ],
-  },
-  {
-    id: 'responder', title: 'Incident responder',
-    description: 'Learn how to spot and investigate common app and traffic problems.',
-    career: 'Build skills used by support engineers, SREs, and people on call.',
-    topics: [
-      { id: 'pods', title: 'Pods and containers' },
-      { id: 'probes', title: 'Health probes' },
-      { id: 'resource-requests', title: 'Resource requests and limits' },
-      { id: 'services', title: 'Services and endpoints' },
-      { id: 'traffic', title: 'Application traffic' },
-    ],
-  },
-  {
     id: 'cka', title: 'CKA study path',
-    description: 'Follow every course topic in chapter order, using the same lessons and checks as the other learning paths.',
-    career: 'Use this as an introduction to administrator skills, then practice on a real cluster for the exam.',
+    description: 'Follow one chapter-by-chapter path through Kubernetes foundations, operations, incident diagnosis, and administrator topics.',
+    career: 'Build a broad Kubernetes foundation, then practice on a real cluster for the hands-on CKA exam.',
     topics: [
       { id: 'architecture', title: 'Cluster architecture' },
       { id: 'getting-started', title: 'Getting started with a cluster' },
