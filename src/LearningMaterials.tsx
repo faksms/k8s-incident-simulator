@@ -3,6 +3,7 @@ import { BookOpen, Check, CircleCheck, Clipboard, Terminal } from 'lucide-react'
 import { deploymentExampleManifest } from './lessons/deploymentManifest'
 import { serviceExampleManifest } from './lessons/serviceManifest'
 import { ckaPractice } from './ckaPractice'
+import { ckaBook } from './ckaBook'
 import RealClusterPractice from './RealClusterPractice'
 import './LearningMaterials.css'
 import './LearningMaterialsPolish.css'
@@ -230,6 +231,9 @@ export default function LearningMaterials({ lessonId, passed, onPass, extraMater
   const [copyError, setCopyError] = useState(false)
   const commands = material.commands
   const practice = ckaPractice[lessonId]
+  const chapter = ckaBook[lessonId]
+
+  if (!chapter) throw new Error(`Missing in-depth chapter for lesson: ${lessonId}`)
 
   async function copyContent(content: string, section: 'example' | 'commands') {
     try {
@@ -250,6 +254,10 @@ export default function LearningMaterials({ lessonId, passed, onPass, extraMater
   return <section className="learning-materials" aria-labelledby="materials-title">
     <header className="materials-heading"><div><p>FIELD NOTES · {lessonId.toUpperCase()}</p><h2 id="materials-title">{material.title}</h2><span>{material.objective}</span></div><BookOpen size={22}/></header>
     <div className="materials-concepts">{material.concepts.map(item => <article key={item.term}><h3>{item.term}</h3><p>{item.detail}</p></article>)}</div>
+    <article className="materials-book" aria-label="In-depth lesson chapter">
+      <header><span>IN-DEPTH CHAPTER</span><h3>Understand the topic</h3></header>
+      {chapter.sections.map(section => <section key={section.heading}><h4>{section.heading}</h4><p>{section.body}</p></section>)}
+    </article>
     <section className="materials-example"><header><div><Terminal size={15}/><b>{material.exampleLabel}</b></div><button onClick={()=>copyContent(material.example,'example')} aria-label="Copy example"><Clipboard size={14}/>{copied==='example'?'Copied':'Copy'}</button></header><pre><code>{material.example}</code></pre></section>
     {commands&&<section className="materials-example"><header><div><Terminal size={15}/><b>{material.commandsLabel??'COMMANDS'}</b></div><button onClick={()=>copyContent(commands,'commands')} aria-label="Copy commands"><Clipboard size={14}/>{copied==='commands'?'Copied':'Copy'}</button></header><pre><code>{commands}</code></pre></section>}
     {copyError&&<p className="copy-error">Clipboard permission was unavailable. Select the code above to copy it manually.</p>}
@@ -264,6 +272,5 @@ export default function LearningMaterials({ lessonId, passed, onPass, extraMater
       <p>Use current official documentation for your cluster version. Completing these steps is not automatically verified or counted as lesson mastery.</p>
     </details>}
     <section className="materials-check"><div className="check-heading"><span>KNOWLEDGE CHECK</span>{passed&&<b><CircleCheck size={15}/> CHECK PASSED</b>}</div><h3>{material.question}</h3><div className="check-options">{material.options.map((option,index)=><button key={option} className={selected===index?index===material.answer?'answer-correct':'answer-incorrect':''} onClick={()=>answer(index)} aria-pressed={selected===index}><span>{String.fromCharCode(65+index)}</span>{option}</button>)}</div>{selected!==null&&<p aria-live="polite" className={selected===material.answer?'answer-feedback correct':'answer-feedback'}>{selected===material.answer?<Check size={16}/>:<CircleCheck size={16}/>}<span>{selected===material.answer?`That’s right. ${material.explanation}`:'Not quite. Review the notes above and try another answer.'}</span></p>}</section>
-    {material.source && <p className="materials-source">Further reading: <a href={material.source} target="_blank" rel="noreferrer">official documentation</a> (opens in a new tab).</p>}
   </section>
 }

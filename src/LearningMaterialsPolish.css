@@ -16,6 +16,14 @@
 .materials-example pre{max-height:380px;padding:18px;color:#d4deea;font-size:13px;line-height:1.75;tab-size:2}
 .copy-error{padding:0 18px 14px;font-size:12px}
 .materials-check{padding:26px 0 0}
+.materials-book{margin:12px 0 22px;padding:clamp(18px,2.4vw,30px);border:1px solid #3a4d62;border-left:3px solid #75d3ae;border-radius:7px;background:#101d2b}
+.materials-book>header{padding-bottom:14px;border-bottom:1px solid #304257}
+.materials-book>header span{color:#75d3ae;font:700 10px 'IBM Plex Mono',monospace;letter-spacing:.08em}
+.materials-book>header h3{margin:7px 0 0;color:#e8f0f7;font:600 22px 'Space Grotesk',sans-serif}
+.materials-book section{max-width:82ch;padding-top:18px}
+.materials-book section+section{margin-top:5px;border-top:1px solid #2b3c50}
+.materials-book h4{margin:0 0 7px;color:#a6e2c8;font:600 16px 'Space Grotesk',sans-serif}
+.materials-book p{margin:0;color:#c1cedb;font-size:15px;line-height:1.85}
 .check-heading{font-size:10px;letter-spacing:.07em}
 .materials-check h3{max-width:850px;margin:12px 0 16px;font-size:18px;line-height:1.45}
 .check-options{gap:9px}
@@ -32,6 +40,10 @@
   .materials-concepts h3{font-size:16px}
   .materials-concepts p{font-size:14px;line-height:1.7}
   .materials-example pre{max-height:320px;padding:14px;font-size:12px;line-height:1.7}
+  .materials-book{padding:18px 15px}
+  .materials-book>header h3{font-size:20px}
+  .materials-book h4{font-size:15px}
+  .materials-book p{font-size:14px;line-height:1.8}
   .materials-check h3{font-size:17px}
   .check-options button{font-size:13px}
   .answer-feedback{font-size:13px}
