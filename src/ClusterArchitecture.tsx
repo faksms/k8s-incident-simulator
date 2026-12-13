@@ -66,7 +66,7 @@ const componentInfo: Record<string, string> = {
   'Client': 'An app that sends traffic to a Service address. Service forwarding then sends it to a ready endpoint.',
 }
 
-export default function ClusterArchitecture({ onComplete, onPractical, onDashboard, passed, onPass, trackName }: { onComplete: () => void; onPractical: () => void; onDashboard: () => void; passed: boolean; onPass: () => void; trackName?: string }) {
+export default function ClusterArchitecture({ onComplete, onPractical, onDashboard, onSignIn, passed, onPass, trackName }: { onComplete: () => void; onPractical: () => void; onDashboard: () => void; onSignIn: () => void; passed: boolean; onPass: () => void; trackName?: string }) {
   const reducedMotion = useReducedMotion()
   const [phase, setPhase] = useState(0)
   const [playing, setPlaying] = useState(() => !reducedMotion)
@@ -222,7 +222,7 @@ export default function ClusterArchitecture({ onComplete, onPractical, onDashboa
     <header className="architecture-header">
       <div className="architecture-brand"><span className="architecture-mark"><Cloud size={20}/></span><span><b>Kubernetes, visually</b><small>CLUSTER CONTROL &amp; DATA PATHS</small></span></div>
       <div className="architecture-header-note"><span className="live-dot"/> SIMULATED CLUSTER</div>
-      <button className="architecture-skip architecture-account" onClick={onDashboard}>Sign in / account</button>
+      <button className="architecture-skip architecture-account" onClick={onSignIn}>Sign in / account</button>
       <button className="architecture-skip" onClick={onComplete}>Browse lessons &amp; topic index <ArrowRight size={16}/></button>
     </header>
 

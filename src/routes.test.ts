@@ -43,6 +43,14 @@ describe('shareable routes', () => {
     expect(requiresLessonSignIn({ page: 'dashboard' })).toBe(false)
   })
 
+  it('round-trips the dedicated sign-in page and its return lesson', () => {
+    expect(parseRoute('#/signin', lessons, 13)).toEqual({ page: 'signin' })
+    expect(routeHash({ page: 'signin' })).toBe('#/signin')
+    expect(parseRoute('#/signin?next=pods&track=cka', lessons, 13)).toEqual({ page: 'signin', next: 'pods', track: 'cka' })
+    expect(routeHash({ page: 'signin', next: 'pods', track: 'cka' })).toBe('#/signin?next=pods&track=cka')
+    expect(parseRoute('#/signin?next=unknown', lessons, 13)).toEqual({ page: 'signin' })
+  })
+
   it('keeps later lessons gated while checking and after sign-out, but unlocks for a session', () => {
     const laterLesson = parseRoute('#/learn/pods', lessons, 13)
     expect(shouldGateLesson(laterLesson, false, false)).toBe(true)

@@ -16,9 +16,10 @@ describe('account panel', () => {
       onRetry: vi.fn(),
     }))
 
-    expect(markup).toContain('Sign-in is not set up yet')
-    expect(markup).not.toContain('Continue with Google')
-    expect(markup).not.toContain('Continue with GitHub')
+    expect(markup).toContain('Sign-in is not available yet')
+    expect(markup).toContain('VITE_SUPABASE_URL')
+    expect(markup).toMatch(/<button[^>]*disabled[^>]*>.*?Continue with Google/)
+    expect(markup).toMatch(/<button[^>]*disabled[^>]*>.*?Continue with GitHub/)
   })
 
   it('offers both configured OAuth providers to signed-out learners', () => {

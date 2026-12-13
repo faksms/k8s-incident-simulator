@@ -5,7 +5,7 @@ import KubernetesCourse, { courseLessonIds, initialLessonIndex } from './Kuberne
 import ClusterArchitecture from './ClusterArchitecture'
 import PracticalLab from './PracticalLab'
 import LearningDashboard from './LearningDashboard'
-import LessonSignIn from './LessonSignIn'
+import SignInPage from './SignInPage'
 import { learningPaths, pathChapters, serviceLabProgressId, weeklyIncidentIndex } from './learningPaths'
 import { useLearningProgress } from './useLearningProgress'
 import type { OAuthProvider } from './supabaseClient'
@@ -57,15 +57,35 @@ function LearningPath() {
     onSignOut: () => { void progress.signOut() },
     onRetry: progress.retrySync,
   }
-  const page = shouldGateLesson(route, progress.accountSessionReady, progress.accountSignedIn)
-    ? <LessonSignIn account={account} onBack={() => navigate(dashboard)}/>
+  const gated = shouldGateLesson(route, progress.accountSessionReady, progress.accountSignedIn)
+  React.useEffect(() => {
+    if (!gated || !progress.accountSessionReady || route.page !== 'lesson') return
+    const next: Route = route.track ? { page: 'signin', next: route.id, track: route.track } : { page: 'signin', next: route.id }
+    window.history.replaceState(null, '', routeHash(next))
+    setRoute(next)
+  }, [gated, progress.accountSessionReady, route])
+  const continueAfterSignIn = () => {
+    if (route.page !== 'signin') return
+    if (route.next) navigate(route.track ? { page: 'lesson', id: route.next, track: route.track } : { page: 'lesson', id: route.next })
+    else navigate(home)
+  }
+  React.useEffect(() => {
+    if (route.page === 'signin' && route.next && progress.accountSessionReady && progress.accountSignedIn) {
+      window.history.replaceState(null, '', routeHash(route.track ? { page: 'lesson', id: route.next, track: route.track } : { page: 'lesson', id: route.next }))
+      setRoute(route.track ? { page: 'lesson', id: route.next, track: route.track } : { page: 'lesson', id: route.next })
+    }
+  }, [route, progress.accountSessionReady, progress.accountSignedIn])
+  const page = gated
+    ? <SignInPage account={account} locked onBack={() => navigate(home)} onContinue={() => undefined}/>
+    : route.page === 'signin'
+    ? <SignInPage account={account} locked={Boolean(route.next)} onBack={() => navigate(home)} onContinue={continueAfterSignIn}/>
     : route.page === 'architecture'
     ? <ClusterArchitecture onComplete={() => {
         const path = learningPaths.find(item => item.id === route.track)
         const next = path && pathChapters(path).flatMap(chapter => chapter.topics).find(topic => topic.id !== 'architecture')
         if (next && path) openTopic(next.id, path.id)
         else openTopic(lastLesson.current)
-      }} onPractical={() => openPractical(home)} onDashboard={() => navigate(dashboard)} passed={passedLessons.has('architecture')} onPass={() => markPassed('architecture')} trackName={learningPaths.find(path => path.id === route.track)?.title} />
+      }} onPractical={() => openPractical(home)} onDashboard={() => navigate(dashboard)} onSignIn={() => navigate({ page: 'signin' })} passed={passedLessons.has('architecture')} onPass={() => markPassed('architecture')} trackName={learningPaths.find(path => path.id === route.track)?.title} />
     : route.page === 'lesson'
       ? <KubernetesCourse index={courseLessonIds.indexOf(route.id)} track={route.track} onIndexChange={(index, track) => openTopic(courseLessonIds[index], track)} passedLessons={passedLessons} onPass={markPassed} onArchitecture={track => openTopic('architecture', track)} onComplete={() => openIncidents(0, false, lesson)} onSkip={() => openIncidents(0, false, lesson)} onPractical={() => openPractical(lesson)} onDashboard={() => navigate(dashboard)} onRelatedIncident={index => openIncidents(index, false, lesson)} />
       : route.page === 'lab'

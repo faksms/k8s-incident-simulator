@@ -5,6 +5,7 @@ export type ReturnRoute = { page: 'architecture'; track?: string } | { page: 'da
 export type Route = ReturnRoute
   | { page: 'lab'; from: ReturnRoute }
   | { page: 'incidents'; index: number; guided: boolean; from: ReturnRoute }
+  | { page: 'signin'; next?: string; track?: string }
   | { page: 'not-found' }
 
 const home: ReturnRoute = { page: 'architecture' }
@@ -45,6 +46,11 @@ export function parseRoute(hash: string, lessonIds: string[], incidentCount: num
   const track = normalizeTrack(params.get('track'))
   if (path === '/') return readReturn('architecture', track, lessonIds) ?? { page: 'not-found' }
   if (path === '/dashboard') return { page: 'dashboard' }
+  if (path === '/signin') {
+    const next = params.get('next')
+    if (next && lessonIds.includes(next) && trackMatches(track, next)) return track ? { page: 'signin', next, track } : { page: 'signin', next }
+    return { page: 'signin' }
+  }
   if (path.startsWith('/learn/')) {
     const id = path.slice('/learn/'.length)
     if (lessonIds.includes(id) && trackMatches(track, id)) return track ? { page: 'lesson', id, track } : { page: 'lesson', id }
@@ -68,6 +74,13 @@ export function parseRoute(hash: string, lessonIds: string[], incidentCount: num
 export function routeHash(route: Exclude<Route, { page: 'not-found' }>): string {
   if (route.page === 'architecture') return route.track ? `#/?${new URLSearchParams({ track: route.track })}` : '#/'
   if (route.page === 'dashboard') return '#/dashboard'
+  if (route.page === 'signin') {
+    const params = new URLSearchParams()
+    if (route.next) params.set('next', route.next)
+    if (route.next && route.track) params.set('track', route.track)
+    const query = params.toString()
+    return `#/signin${query ? `?${query}` : ''}`
+  }
   if (route.page === 'lesson') return `#/learn/${route.id}${route.track ? `?${new URLSearchParams({ track: route.track })}` : ''}`
   const params = new URLSearchParams({ from: writeReturn(route.from) })
   if (route.from.page !== 'dashboard' && route.from.track) params.set('track', route.from.track)
