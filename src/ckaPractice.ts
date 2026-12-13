@@ -3,12 +3,12 @@ export type CkaPractice = { goal: string; prerequisites: string; steps: Practice
 
 export const ckaPractice: Record<string, CkaPractice> = {
   architecture: {
-    goal: 'Trace a Deployment from the API to a worker node.',
+    goal: 'Follow how a Deployment becomes a running app on a worker node.',
     prerequisites: 'A disposable cluster with a working network and permission to create a Deployment.',
     steps: [
       { title: 'Find the control plane', instruction: 'Inspect the cluster and its system components.', code: 'kubectl cluster-info\nkubectl get nodes -o wide\nkubectl get pods -n kube-system -o wide', check: 'Identify the control-plane node, worker nodes and the system Pods available in your cluster.' },
       { title: 'Create a workload', instruction: 'Create an example Deployment in the practice namespace.', code: 'kubectl create deployment web --image=nginx:1.27 -n cka-practice\nkubectl rollout status deployment/web -n cka-practice', check: 'A successful API request comes before the Deployment becomes available.' },
-      { title: 'Trace the objects', instruction: 'Follow the owner chain and node assignment.', code: 'kubectl get deployment,replicaset,pods -n cka-practice -o wide\nkubectl describe pod -l app=web -n cka-practice', check: 'Find the ReplicaSet, its Pod, the assigned node and events. The scheduler chooses a node; kubelet starts containers.' },
+      { title: 'Follow the objects', instruction: 'See which objects the Deployment creates and which node runs its Pod.', code: 'kubectl get deployment,replicaset,pods -n cka-practice -o wide\nkubectl describe pod -l app=web -n cka-practice', check: 'Find the ReplicaSet, its Pod, the node, and any events. The scheduler picks the node; kubelet starts the containers there.' },
     ],
   },
   'getting-started': {
@@ -16,7 +16,7 @@ export const ckaPractice: Record<string, CkaPractice> = {
     prerequisites: 'kubectl access to a disposable cluster.',
     steps: [
       { title: 'Identify the target', instruction: 'Check the active context and available contexts.', code: 'kubectl config current-context\nkubectl config get-contexts\nkubectl cluster-info', check: 'Confirm the context is your disposable practice cluster before continuing.' },
-      { title: 'Check scope', instruction: 'Compare the default namespace with an explicit namespace.', code: 'kubectl config view --minify -o jsonpath="{..namespace}"\nkubectl get pods -n cka-practice', check: 'The -n flag targets cka-practice for this command; an empty configured default normally means default.' },
+      { title: 'Check the namespace', instruction: 'See which namespace kubectl uses by default, then choose one directly.', code: 'kubectl config view --minify -o jsonpath="{..namespace}"\nkubectl get pods -n cka-practice', check: 'The -n flag selects cka-practice for that command. If no default namespace is set, kubectl uses default.' },
       { title: 'Discover the API', instruction: 'Find available resource names and fields.', code: 'kubectl api-resources --namespaced=true\nkubectl explain deployment.spec', check: 'Find Deployments in the resource list and identify the replicas and template fields.' },
     ],
   },
@@ -30,21 +30,21 @@ export const ckaPractice: Record<string, CkaPractice> = {
     ],
   },
   api: {
-    goal: 'Separate an API validation failure from an accepted object becoming Ready.',
+    goal: 'Tell the difference between a rejected request and an accepted Pod that is not ready yet.',
     prerequisites: 'A disposable cluster and permission to create Pods.',
     steps: [
       { title: 'Read the schema', instruction: 'Use the API documentation available through kubectl.', code: 'kubectl explain pod.spec.containers\nkubectl api-resources | grep -i pod', check: 'Find the container name and image fields. On PowerShell, use Select-String instead of grep.' },
-      { title: 'Validate before creating', instruction: 'Ask the server to validate a generated Pod without persisting it.', code: 'kubectl run api-check --image=nginx:1.27 -n cka-practice --dry-run=server -o yaml', check: 'A successful server-side dry run means the request was accepted for validation; no Pod was created.' },
-      { title: 'Create and observe', instruction: 'Create the Pod, then compare its spec with its status.', code: 'kubectl run api-check --image=nginx:1.27 -n cka-practice\nkubectl get pod api-check -n cka-practice -o yaml\nkubectl describe pod api-check -n cka-practice', check: 'The spec is the requested configuration; status and events show what happened afterward.' },
+      { title: 'Check before creating', instruction: 'Ask the API server to check the Pod request without saving or creating it.', code: 'kubectl run api-check --image=nginx:1.27 -n cka-practice --dry-run=server -o yaml', check: 'If the server-side dry run succeeds, the request passed its checks. It did not create a Pod.' },
+      { title: 'Create and check', instruction: 'Create the Pod, then compare the settings you asked for with what happened.', code: 'kubectl run api-check --image=nginx:1.27 -n cka-practice\nkubectl get pod api-check -n cka-practice -o yaml\nkubectl describe pod api-check -n cka-practice', check: 'spec shows the settings you asked for. status and events show what happened after the request.' },
     ],
   },
   namespaces: {
-    goal: 'Observe namespaced and cluster-scoped resources.',
+    goal: 'See which resources belong to one namespace and which are shared by the cluster.',
     prerequisites: 'A disposable cluster with the cka-practice namespace.',
     steps: [
       { title: 'Create a namespaced object', instruction: 'Create a ConfigMap in the practice namespace.', code: 'kubectl create configmap settings --from-literal=mode=practice -n cka-practice', check: 'The ConfigMap belongs to cka-practice.' },
       { title: 'Compare scopes', instruction: 'Query the same name in two namespaces.', code: 'kubectl get configmap settings -n cka-practice\nkubectl get configmap settings -n default', check: 'The second query can return NotFound even though the first succeeds.' },
-      { title: 'Find cluster-scoped types', instruction: 'Ask the API which types do not belong to a namespace.', code: 'kubectl api-resources --namespaced=false', check: 'Nodes and namespaces themselves are cluster-scoped. Namespaces alone do not block traffic.' },
+      { title: 'Find cluster-wide resources', instruction: 'Ask the API which resource types do not belong to a namespace.', code: 'kubectl api-resources --namespaced=false', check: 'Nodes and namespaces are cluster-wide resources. A namespace separates names; it does not block network traffic by itself.' },
     ],
   },
   'resource-quota': {
@@ -52,17 +52,17 @@ export const ckaPractice: Record<string, CkaPractice> = {
     prerequisites: 'An otherwise empty disposable cka-practice namespace; permission to create a ResourceQuota.',
     steps: [
       { title: 'Set a Pod budget', instruction: 'Limit this namespace to two Pods.', code: 'kubectl create quota pod-budget --hard=pods=2 -n cka-practice\nkubectl describe quota pod-budget -n cka-practice', check: 'The quota reports a hard limit of two Pods.' },
-      { title: 'Request three replicas', instruction: 'Create and scale the example Deployment.', code: 'kubectl create deployment web --image=nginx:1.27 --replicas=3 -n cka-practice\nkubectl get deployment,replicaset,pods -n cka-practice', check: 'At most two Pods are admitted; the Deployment can remain below its desired count.' },
-      { title: 'Find the rejection', instruction: 'Inspect quota use and ReplicaSet events.', code: 'kubectl describe quota pod-budget -n cka-practice\nkubectl describe replicaset -l app=web -n cka-practice', check: 'Find an admission error mentioning the quota. It is not a scheduler Pending event.' },
+      { title: 'Ask for three copies', instruction: 'Create a Deployment that asks for three Pods, then check what happens.', code: 'kubectl create deployment web --image=nginx:1.27 --replicas=3 -n cka-practice\nkubectl get deployment,replicaset,pods -n cka-practice', check: 'The quota allows at most two Pods. The Deployment keeps asking for three, but the third Pod cannot be created.' },
+      { title: 'Find why a Pod was refused', instruction: 'Check how much quota is used and read the ReplicaSet events.', code: 'kubectl describe quota pod-budget -n cka-practice\nkubectl describe replicaset -l app=web -n cka-practice', check: 'Look for an error that names the quota. The API refused to create the Pod; it is not a Pod waiting for a node.' },
     ],
   },
   kubeadm: {
-    goal: 'Plan and verify a kubeadm bootstrap on disposable machines.',
+    goal: 'Plan and check a new kubeadm cluster on practice machines.',
     prerequisites: 'Fresh disposable Linux machines, root access, a compatible runtime, network access and a chosen CNI. Do not run these commands on an existing cluster.',
     steps: [
-      { title: 'Prepare both machines', instruction: 'Use the current kubeadm installation guide for packages, swap, forwarding, ports, runtime and matching cgroup drivers.', code: 'sudo systemctl status containerd\nsudo systemctl status kubelet\nkubeadm version', check: 'Record the runtime endpoint, kubeadm version and network requirements. A newly installed kubelet may restart while waiting for configuration.' },
-      { title: 'Initialize the control plane', instruction: 'Replace the placeholders with your own shared endpoint and the Pod CIDR required by your chosen CNI.', code: 'sudo kubeadm init --control-plane-endpoint <endpoint> --pod-network-cidr <pod-cidr>', check: 'Keep the printed join command and kubeconfig secure. Follow the printed administrator setup instructions.' },
-      { title: 'Install networking and join', instruction: 'Install the chosen CNI using its documentation, then run the complete generated join command on the prepared worker.', code: 'kubectl get nodes -o wide\nkubectl get pods -n kube-system -o wide', check: 'Verify the worker and system Pods; a successful init alone is not proof of working Pod networking.' },
+      { title: 'Prepare both machines', instruction: 'Follow the current kubeadm guide. Check required software, swap, network ports, the container runtime, and matching cgroup settings.', code: 'sudo systemctl status containerd\nsudo systemctl status kubelet\nkubeadm version', check: 'Write down the runtime address, kubeadm version, and network needs. A new kubelet may restart while it waits for its settings.' },
+      { title: 'Start the control plane', instruction: 'Replace the example values with your shared API address and the Pod network range required by your network plugin.', code: 'sudo kubeadm init --control-plane-endpoint <endpoint> --pod-network-cidr <pod-cidr>', check: 'Keep the join command and kubeconfig private. Follow kubeadm’s instructions for setting up kubectl.' },
+      { title: 'Set up networking and add the worker', instruction: 'Install your chosen Pod network by following its guide. Then run the full join command on the prepared worker.', code: 'kubectl get nodes -o wide\nkubectl get pods -n kube-system -o wide', check: 'Check the worker and system Pods. A successful init command alone does not mean Pod networking works.' },
     ],
   },
   'static-pods': {
@@ -71,17 +71,17 @@ export const ckaPractice: Record<string, CkaPractice> = {
     steps: [
       { title: 'Inspect the API view', instruction: 'Locate control-plane Pods and inspect a mirror Pod.', code: 'kubectl get pods -n kube-system -o wide\nkubectl describe pod <static-pod-name> -n kube-system', check: 'A mirror Pod represents a Pod managed by the kubelet on a node.' },
       { title: 'Inspect the host', instruction: 'On the control-plane host, inspect the configured static Pod path and runtime.', code: 'sudo systemctl status kubelet\nsudo ls /etc/kubernetes/manifests\nsudo crictl ps -a', check: 'Kubeadm commonly uses /etc/kubernetes/manifests, but the kubelet configuration determines the actual path.' },
-      { title: 'Repair an isolated test Pod', instruction: 'On a disposable worker, use its configured staticPodPath to create a test Pod with an intentionally invalid image tag. Inspect it with crictl and kubelet logs, then correct only that test manifest to a valid image.', code: 'sudo crictl ps -a\nsudo journalctl -u kubelet -n 100 --no-pager\nkubectl get pods -A -o wide', check: 'Confirm the replacement test container and its mirror Pod. The local manifest—not deleting the mirror—is the source to fix. Keep backups outside the watched directory and do not edit control-plane manifests for this exercise.' },
+      { title: 'Fix a test Pod', instruction: 'On a practice worker, use the configured staticPodPath folder to make a test Pod with an invalid image tag. Check it with crictl and kubelet logs, then fix only the test file to use a real image.', code: 'sudo crictl ps -a\nsudo journalctl -u kubelet -n 100 --no-pager\nkubectl get pods -A -o wide', check: 'Check that the test container is replaced and its mirror Pod appears. Fix the local file; deleting the mirror does not fix the Pod. Keep backups outside the watched folder. Do not edit control-plane files for this exercise.' },
     ],
   },
   'cluster-lifecycle': {
     goal: 'Plan a highly available control plane and safe node maintenance.',
     prerequisites: 'A disposable multi-node lab or a paper design; no production changes.',
     steps: [
-      { title: 'Design the API entry', instruction: 'Draw two or more control-plane nodes behind a stable, reachable load-balancer endpoint. Choose stacked or external etcd and record each member.', check: 'Clients and joining nodes use the shared endpoint; control-plane availability also depends on the load balancer and network.' },
-      { title: 'Protect quorum', instruction: 'For three etcd members, calculate how many can be unavailable. Plan backups separately from high availability.', check: 'Two of three members are needed for quorum; one unavailable member is the maximum before quorum is lost.' },
-      { title: 'Join additional control planes', instruction: 'In a fresh isolated lab, prepare the shared API load balancer and hosts. Follow the current kubeadm high-availability guide to initialize the first node with the shared endpoint and join additional control-plane nodes using its generated control-plane join instructions.', code: 'kubectl get nodes -o wide\nkubectl get pods -n kube-system -o wide', check: 'Confirm the load balancer can reach healthy API servers and each control-plane node is healthy. Secure generated join tokens and certificate keys; stacked and external etcd use different procedures.' },
-      { title: 'Inspect maintenance safeguards', instruction: 'Review nodes, workload budgets and system components before changing a node.', code: 'kubectl get nodes\nkubectl get pdb -A\nkubectl get pods -n kube-system -o wide', check: 'A PodDisruptionBudget may block a drain. Confirm capacity, backup and current version-skew guidance first.' },
+      { title: 'Plan the API address', instruction: 'Draw two or more control-plane nodes behind one steady load-balancer address. Choose whether etcd runs on those nodes or on separate machines, and list each etcd member.', check: 'Clients and new nodes use the shared address. The load balancer and network must also work for the API to stay available.' },
+      { title: 'Keep enough etcd members online', instruction: 'For three etcd members, work out how many can be offline while the others still agree. Plan backups separately; extra members are not a backup.', check: 'Two of three members must be online and agree. Only one member can be offline before etcd loses quorum (enough members to work).' },
+      { title: 'Add control-plane machines', instruction: 'In a new practice lab, prepare the shared API load balancer and machines. Follow the current kubeadm guide to start the first control-plane machine, then add the others using its control-plane join steps.', code: 'kubectl get nodes -o wide\nkubectl get pods -n kube-system -o wide', check: 'Check that the load balancer can reach healthy API servers and each control-plane machine is healthy. Keep join tokens and certificate keys private. Stacked and separate etcd setups have different steps.' },
+      { title: 'Check before node maintenance', instruction: 'Check nodes, app availability rules, and system Pods before changing a node.', code: 'kubectl get nodes\nkubectl get pdb -A\nkubectl get pods -n kube-system -o wide', check: 'A PodDisruptionBudget may stop a drain to protect an app. First check there is enough room for Pods, that backups exist, and that your versions can work together.' },
     ],
   },
   'kubeadm-upgrade': {
@@ -95,31 +95,31 @@ export const ckaPractice: Record<string, CkaPractice> = {
     ],
   },
   'etcd-recovery': {
-    goal: 'Save, inspect and plan recovery of a point-in-time etcd snapshot.',
+    goal: 'Save an etcd snapshot, check it, and plan how to restore it.',
     prerequisites: 'An isolated disposable etcd lab, authorized TLS credentials, etcdctl and the matching etcdutl. Restore is disruptive.',
     steps: [
       { title: 'Save a snapshot', instruction: 'Replace all endpoint and certificate placeholders with the values for your disposable cluster.', code: 'ETCDCTL_API=3 etcdctl --endpoints=<endpoint> --cacert=<ca> --cert=<cert> --key=<key> snapshot save snapshot.db', check: 'Protect the snapshot: it contains sensitive Kubernetes API data.' },
-      { title: 'Inspect the file', instruction: 'Check the snapshot metadata with the matching utility.', code: 'etcdutl snapshot status snapshot.db --write-out=table', check: 'A readable file is useful evidence, but is not a tested recovery.' },
-      { title: 'Practice recovery in isolation', instruction: 'Use the official recovery procedure for your topology, new empty data directory, member configuration and an appropriate revision bump.', code: 'etcdutl snapshot restore snapshot.db --data-dir=<new-empty-directory> --bump-revision=<appropriate-bump> --mark-compacted', check: 'A restore is a new logical etcd cluster. Verify API state and restore application-volume data separately.' },
-      { title: 'Verify the isolated recovery', instruction: 'After following the restore runbook to start the restored test control plane, explicitly select its isolated context and inspect an object that existed at snapshot time.', code: 'kubectl config current-context\nkubectl get nodes\nkubectl get configmap <known-snapshot-object> -n <namespace>', check: 'Compare the observed object and cluster health with the snapshot-time record. Later API changes and volume data require separate recovery.' },
+      { title: 'Check the snapshot file', instruction: 'Use the matching etcd tool to read the snapshot details.', code: 'etcdutl snapshot status snapshot.db --write-out=table', check: 'Being able to read a snapshot file is useful, but it does not prove a restore will work.' },
+      { title: 'Practice restoring in a safe lab', instruction: 'Follow the official recovery steps for your cluster setup. Use a new, empty data folder and the correct member settings and revision options.', code: 'etcdutl snapshot restore snapshot.db --data-dir=<new-empty-directory> --bump-revision=<appropriate-bump> --mark-compacted', check: 'A restore starts a separate etcd cluster. Check its API data and restore app volume files separately.' },
+      { title: 'Check the restored cluster', instruction: 'Follow the restore guide to start the test control plane. Select its isolated kubectl context, then check an object that existed when the snapshot was saved.', code: 'kubectl config current-context\nkubectl get nodes\nkubectl get configmap <known-snapshot-object> -n <namespace>', check: 'Compare the object and cluster health with your notes from snapshot time. Later API changes and volume files need separate recovery.' },
     ],
   },
   'cluster-extensions': {
-    goal: 'Collect evidence at the runtime, network and storage boundaries.',
+    goal: 'Find clues about problems with containers, Pod networks, and storage.',
     prerequisites: 'A disposable cluster; host access is needed for runtime commands.',
     steps: [
-      { title: 'Inspect the runtime', instruction: 'On a node, check kubelet and the configured CRI runtime.', code: 'sudo systemctl status kubelet\nsudo crictl info', check: 'If crictl cannot connect, check its configured runtime endpoint and service before assuming the application is at fault.' },
+      { title: 'Check the container runtime', instruction: 'On a node, check kubelet and the container runtime that it uses.', code: 'sudo systemctl status kubelet\nsudo crictl info', check: 'If crictl cannot connect, check which runtime address it uses and whether that service is running before blaming the app.' },
       { title: 'Inspect Pod networking', instruction: 'Check system Pods and the affected Pod events.', code: 'kubectl get pods -n kube-system -o wide\nkubectl describe pod <pod-name> -n cka-practice', check: 'A sandbox or CNI setup error points toward network setup, not necessarily a broken Service.' },
-      { title: 'Inspect storage integration', instruction: 'Find registered CSI drivers and claim events.', code: 'kubectl get csidrivers\nkubectl get pvc -n cka-practice\nkubectl describe pvc <claim-name> -n cka-practice', check: 'A registered driver does not prove a specific claim was provisioned or mounted.' },
+      { title: 'Check storage', instruction: 'List storage drivers and check the claim’s events.', code: 'kubectl get csidrivers\nkubectl get pvc -n cka-practice\nkubectl describe pvc <claim-name> -n cka-practice', check: 'A listed driver does not prove that it created this volume or mounted it for a Pod.' },
     ],
   },
   'helm-kustomize': {
     goal: 'Render, install and inspect a component using Helm and Kustomize.',
     prerequisites: 'A disposable cluster, Helm, network access to a trusted chart repository and an example Kustomize directory.',
     steps: [
-      { title: 'Inspect a chart', instruction: 'Use a trusted chart and review its default values before installation. Replace placeholders with a real repository and chart.', code: 'helm repo add training <trusted-repository-url>\nhelm repo update\nhelm show values training/<chart>\nhelm template example training/<chart> -n cka-practice', check: 'Rendering shows proposed resources; it does not install a release. Review permissions and prerequisites.' },
+      { title: 'Preview a chart', instruction: 'Choose a chart from a trusted source and read its default settings. Replace the example repository and chart names with real ones.', code: 'helm repo add training <trusted-repository-url>\nhelm repo update\nhelm show values training/<chart>\nhelm template example training/<chart> -n cka-practice', check: 'The preview shows what Helm would create; it does not install anything. Check permissions and requirements first.' },
       { title: 'Install and verify', instruction: 'Install only a reviewed chart in the disposable namespace.', code: 'helm install example training/<chart> -n cka-practice\nhelm list -n cka-practice\nhelm status example -n cka-practice\nhelm history example -n cka-practice', check: 'Check release status and the actual workload health; a Helm release revision is not a Deployment revision.' },
-      { title: 'Upgrade a release', instruction: 'Choose a safe, documented value for the reviewed chart. Replace the placeholder key and value, then inspect release and workload health.', code: 'helm upgrade example training/<chart> --reuse-values --set <chart-key>=<value> -n cka-practice\nhelm history example -n cka-practice\nhelm get values example -n cka-practice\nkubectl get pods -n cka-practice', check: 'A successful Helm revision does not guarantee application health. Rollback affects the release, not all external data or side effects.' },
+      { title: 'Update the release', instruction: 'Choose a safe setting from the chart guide. Replace the example key and value, then check the release and app.', code: 'helm upgrade example training/<chart> --reuse-values --set <chart-key>=<value> -n cka-practice\nhelm history example -n cka-practice\nhelm get values example -n cka-practice\nkubectl get pods -n cka-practice', check: 'A successful Helm update does not prove the app is healthy. Rolling back the release may not undo changes to data or other systems.' },
       { title: 'Preview an overlay', instruction: 'Use a prepared Kustomize directory containing kustomization.yaml. Review before applying.', code: 'kubectl kustomize <overlay-directory>\nkubectl apply -k <overlay-directory>\nkubectl get all -n cka-practice', check: 'Kustomize builds manifests; it does not create Helm-style release history. Apply only the reviewed overlay.' },
     ],
   },
@@ -128,7 +128,7 @@ export const ckaPractice: Record<string, CkaPractice> = {
     prerequisites: 'A disposable cluster with cluster-scoped installation access. This example uses cert-manager; review its official installation, permissions and removal instructions first.',
     steps: [
       { title: 'Inspect types', instruction: 'Before installation, list available resource types.', code: 'kubectl get crd\nkubectl api-resources', check: 'Look for cert-manager.io Issuer and Certificate resources; they may not exist yet.' },
-      { title: 'Install cert-manager', instruction: 'Follow the current official cert-manager installation guide at https://cert-manager.io/docs/installation/ in the disposable cluster. Review CRD lifecycle and cluster-wide permissions first.', code: 'kubectl get deployments -n cert-manager\nkubectl get crd | grep cert-manager.io', check: 'Check the controller, webhook, and CRDs. A CRD existing alone does not run reconciliation.' },
+      { title: 'Install cert-manager', instruction: 'Follow the current official guide at https://cert-manager.io/docs/installation/ in the practice cluster. First check the permissions it needs and how to remove it safely.', code: 'kubectl get deployments -n cert-manager\nkubectl get crd | grep cert-manager.io', check: 'Check the controller, webhook, and CRDs. A CRD only adds an object type; a running controller must act on objects of that type.' },
       { title: 'Create a test certificate', instruction: 'Save this example as certificate.yaml and apply it in the practice namespace.', code: `apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
@@ -263,21 +263,21 @@ spec:
     goal: 'Inspect how topology spread affects replica placement.',
     prerequisites: 'A disposable cluster with at least two eligible worker nodes and sufficient capacity.',
     steps: [
-      { title: 'Inspect node labels', instruction: 'Check node and zone labels before designing the rule.', code: 'kubectl get nodes -L topology.kubernetes.io/zone,kubernetes.io/hostname', check: 'Hostname and zone are different failure domains; multiple nodes can be in one zone.' },
+      { title: 'Check node and zone labels', instruction: 'See which nodes are in each zone before you set the spread rule.', code: 'kubectl get nodes -L topology.kubernetes.io/zone,kubernetes.io/hostname', check: 'A hostname identifies a node; a zone can contain several nodes. A failure in a zone can affect all its nodes.' },
       { title: 'Add a spread constraint', instruction: 'Create a three-replica Deployment and add this fragment under spec.template.spec using kubectl edit deployment web -n cka-practice.', code: `topologySpreadConstraints:
 - maxSkew: 1
   topologyKey: kubernetes.io/hostname
   whenUnsatisfiable: DoNotSchedule
   labelSelector:
     matchLabels: {app: web}`, check: 'First run kubectl create deployment web --image=nginx:1.27 --replicas=3 -n cka-practice. The constraint selector matches the Deployment’s Pod labels.' },
-      { title: 'Inspect placement', instruction: 'Compare replica locations and events.', code: 'kubectl get pods -l app=web -n cka-practice -o wide\nkubectl describe pod -l app=web -n cka-practice', check: 'A strict spread rule can leave a Pod Pending when eligible domains or capacity are insufficient.' },
+      { title: 'Check where the Pods run', instruction: 'Compare the nodes running each copy and read any Pod events.', code: 'kubectl get pods -l app=web -n cka-practice -o wide\nkubectl describe pod -l app=web -n cka-practice', check: 'A strict spread rule can leave a Pod Pending if there are not enough matching nodes or free resources.' },
     ],
   },
   statefulsets: {
     goal: 'Observe a StatefulSet Pod and its persistent claim after replacement.',
     prerequisites: 'A disposable cluster with a working default dynamic StorageClass. Save the following two resources as stateful.yaml.',
     steps: [
-      { title: 'Create a headless Service and StatefulSet', instruction: 'Review and save the complete example.', code: `apiVersion: v1
+      { title: 'Create a headless Service and StatefulSet', instruction: 'Review and save the complete example. The Service helps Pods find each other; the StatefulSet gives each Pod a steady name and storage claim.', code: `apiVersion: v1
 kind: Service
 metadata:
   name: database
@@ -313,7 +313,7 @@ spec:
     spec:
       accessModes: [ReadWriteOnce]
       resources:
-        requests: {storage: 1Gi}`, check: 'The headless Service supplies discovery; volumeClaimTemplates requests a claim for each ordinal.' },
+        requests: {storage: 1Gi}`, check: 'The headless Service helps find the Pods. volumeClaimTemplates asks for a separate storage claim for each numbered Pod.' },
       { title: 'Apply and write data', instruction: 'Apply the example, wait for the Pod, then write a test file.', code: 'kubectl apply -f stateful.yaml\nkubectl rollout status statefulset/database -n cka-practice\nkubectl exec database-0 -n cka-practice -- sh -c "echo hello > /data/message"\nkubectl get pvc -n cka-practice', check: 'Find the claim data-database-0 and ensure it is Bound.' },
       { title: 'Replace and verify', instruction: 'Delete the Pod only in this disposable exercise. Wait for the replacement to be created and become Ready before reading the file; if either wait fails, inspect the Pod, events, and storage before continuing.', code: 'kubectl delete pod database-0 -n cka-practice\nkubectl wait --for=create pod/database-0 -n cka-practice --timeout=180s\nkubectl wait --for=condition=Ready pod/database-0 -n cka-practice --timeout=180s\nkubectl exec database-0 -n cka-practice -- cat /data/message', check: 'The replacement reuses the ordinal and claim if the storage can be mounted; this is not a backup.' },
     ],
@@ -392,7 +392,7 @@ spec:
   containers:
   - name: web
     image: nginx:1.27`, check: 'Run kubectl apply -f priority-demo.yaml -n cka-practice and kubectl get pod priority-pod -n cka-practice -o yaml. Each new Pod resolves its class to a numeric priority at admission.' },
-      { title: 'Inspect placement evidence', instruction: 'Read events and compare the preemptionPolicy with the available capacity.', code: 'kubectl describe pods -l app=priority-demo -n cka-practice\nkubectl get events -n cka-practice --sort-by=.lastTimestamp', check: 'Priority affects queue order and possible preemption; it does not guarantee a node fits.' },
+      { title: 'Check why a Pod is waiting', instruction: 'Read the events and check whether the Pod can remove lower-priority Pods to make room.', code: 'kubectl describe pods -l app=priority-demo -n cka-practice\nkubectl get events -n cka-practice --sort-by=.lastTimestamp', check: 'Priority can change the waiting order and may let a Pod remove lower-priority Pods. It does not guarantee there is a node that can run it.' },
     ],
   },
   autoscaling: {
@@ -401,7 +401,7 @@ spec:
     steps: [
       { title: 'Set CPU requests', instruction: 'Create a Deployment and set its container request.', code: 'kubectl create deployment web --image=nginx:1.27 -n cka-practice\nkubectl set resources deployment/web -n cka-practice --requests=cpu=100m\nkubectl rollout status deployment/web -n cka-practice', check: 'CPU utilization targets depend on the relevant CPU requests.' },
       { title: 'Create the HPA', instruction: 'Create an autoscaler with a 50% CPU target and bounds of one to three replicas.', code: 'kubectl autoscale deployment web --cpu-percent=50 --min=1 --max=3 -n cka-practice\nkubectl get hpa -n cka-practice\nkubectl describe hpa web -n cka-practice', check: 'Inspect target, current metric and conditions. An unknown metric is not zero usage.' },
-      { title: 'Investigate the signal', instruction: 'Check resource metrics and available capacity before generating any controlled test load.', code: 'kubectl top pods -n cka-practice\nkubectl get pods -n cka-practice -o wide', check: 'HPA changes desired replicas, not node capacity; new Pods may remain Pending.' },
+      { title: 'Check the measurements and space', instruction: 'Check CPU and memory measurements and whether the nodes have room before you try any test load.', code: 'kubectl top pods -n cka-practice\nkubectl get pods -n cka-practice -o wide', check: 'The HPA can ask for more Pods, but it cannot add node space. New Pods may stay Pending if no node has room.' },
     ],
   },
   rollouts: {
@@ -409,8 +409,8 @@ spec:
     prerequisites: 'A disposable cluster and an empty cka-practice namespace.',
     steps: [
       { title: 'Create a healthy baseline', instruction: 'Create and verify the Deployment.', code: 'kubectl create deployment web --image=nginx:1.27 --replicas=2 -n cka-practice\nkubectl rollout status deployment/web -n cka-practice', check: 'Wait for the initial rollout to succeed.' },
-      { title: 'Introduce a test failure', instruction: 'Set an intentionally invalid image tag in this disposable Deployment.', code: 'kubectl set image deployment/web nginx=nginx:does-not-exist -n cka-practice\nkubectl get pods -n cka-practice\nkubectl describe pod -l app=web -n cka-practice', check: 'Inspect the new ReplicaSet and image pull events. An accepted update does not guarantee availability.' },
-      { title: 'Roll back and check', instruction: 'Inspect the revision history, restore the previous Pod template and wait for rollout status.', code: 'kubectl rollout history deployment/web -n cka-practice\nkubectl rollout undo deployment/web -n cka-practice\nkubectl rollout status deployment/web -n cka-practice', check: 'Rollback restores a Pod template, not external database changes.' },
+      { title: 'Try a test failure', instruction: 'Set an image tag that does not exist on this practice Deployment.', code: 'kubectl set image deployment/web nginx=nginx:does-not-exist -n cka-practice\nkubectl get pods -n cka-practice\nkubectl describe pod -l app=web -n cka-practice', check: 'Check the new ReplicaSet and image download events. Kubernetes can save an update even if the new app does not start.' },
+      { title: 'Undo the change', instruction: 'Check the update history, restore the earlier Pod settings, and wait for the update to finish.', code: 'kubectl rollout history deployment/web -n cka-practice\nkubectl rollout undo deployment/web -n cka-practice\nkubectl rollout status deployment/web -n cka-practice', check: 'Undo restores the earlier Pod settings. It does not undo changes made to a database outside the Deployment.' },
     ],
   },
   services: {
@@ -418,27 +418,27 @@ spec:
     prerequisites: 'A disposable cluster and an empty cka-practice namespace.',
     steps: [
       { title: 'Create a backend', instruction: 'Create a Deployment and expose its port.', code: 'kubectl create deployment web --image=nginx:1.27 --replicas=2 -n cka-practice\nkubectl expose deployment web --port=80 --target-port=80 -n cka-practice\nkubectl rollout status deployment/web -n cka-practice', check: 'The Service selector should match the backend Pod labels.' },
-      { title: 'Trace selection', instruction: 'Inspect the Service, labels and EndpointSlices.', code: 'kubectl describe service web -n cka-practice\nkubectl get pods -l app=web -n cka-practice --show-labels\nkubectl get endpointslices -l kubernetes.io/service-name=web -n cka-practice -o yaml', check: 'Matching Ready Pods normally appear as eligible endpoints.' },
-      { title: 'Test and diagnose', instruction: 'Run a disposable client, wait for it to be Ready, then request the Service.', code: 'kubectl run client --image=busybox:1.36 -n cka-practice --restart=Never -- sleep 3600\nkubectl wait --for=condition=Ready pod/client -n cka-practice --timeout=120s\nkubectl exec client -n cka-practice -- wget -qO- http://web', check: 'If it fails, check client readiness, DNS, Service selector, endpoint readiness and network policy.' },
+      { title: 'See which Pods the Service finds', instruction: 'Check the Service, its label rules, and the Pod addresses it found.', code: 'kubectl describe service web -n cka-practice\nkubectl get pods -l app=web -n cka-practice --show-labels\nkubectl get endpointslices -l kubernetes.io/service-name=web -n cka-practice -o yaml', check: 'Pods with matching labels that are Ready normally appear as Service endpoints.' },
+      { title: 'Try a request', instruction: 'Start a temporary client Pod, wait until it is Ready, and send a request to the Service.', code: 'kubectl run client --image=busybox:1.36 -n cka-practice --restart=Never -- sleep 3600\nkubectl wait --for=condition=Ready pod/client -n cka-practice --timeout=120s\nkubectl exec client -n cka-practice -- wget -qO- http://web', check: 'If the request fails, check the client, DNS, Service labels, ready Pod addresses, and network rules.' },
     ],
   },
   dns: {
-    goal: 'Trace Service discovery from a Pod to CoreDNS.',
+    goal: 'See how a Pod finds a Service by name using cluster DNS.',
     prerequisites: 'A disposable cluster with cluster DNS. Create the web Service from the Services practice first.',
     steps: [
       { title: 'Start a client', instruction: 'Create a temporary client Pod.', code: 'kubectl run dns-client --image=busybox:1.36 -n cka-practice --restart=Never -- sleep 3600\nkubectl get pod dns-client -n cka-practice', check: 'Wait until the client is Running before executing commands.' },
-      { title: 'Resolve a Service', instruction: 'Inspect the client DNS settings and look up the Service.', code: 'kubectl exec dns-client -n cka-practice -- cat /etc/resolv.conf\nkubectl exec dns-client -n cka-practice -- nslookup web.cka-practice', check: 'Search domains and the configured cluster DNS address influence resolution.' },
-      { title: 'Inspect DNS infrastructure', instruction: 'Inspect the DNS Service, its EndpointSlices, CoreDNS Pods and logs; names can vary by distribution.', code: 'kubectl get service kube-dns -n kube-system\nkubectl get endpointslices -n kube-system -l kubernetes.io/service-name=kube-dns\nkubectl get pods -n kube-system -l k8s-app=kube-dns\nkubectl logs -n kube-system -l k8s-app=kube-dns --tail=50', check: 'DNS resolution is separate from application connectivity; follow missing endpoints or errors to their cause.' },
-      { title: 'Read the CoreDNS configuration', instruction: 'Inspect the CoreDNS ConfigMap without changing it. Compare its Kubernetes plugin and upstream forwarding settings with the documented configuration for your distribution.', code: 'kubectl get configmap coredns -n kube-system -o yaml\nkubectl describe deployment coredns -n kube-system', check: 'Names and configuration differ between distributions. In a separate disposable lab, test changes only with a backup and the documented reload or rollout procedure.' },
+      { title: 'Look up the Service', instruction: 'Check the client’s DNS settings, then ask DNS to find the Service name.', code: 'kubectl exec dns-client -n cka-practice -- cat /etc/resolv.conf\nkubectl exec dns-client -n cka-practice -- nslookup web.cka-practice', check: 'The search domains and cluster DNS address help decide how the name is looked up.' },
+      { title: 'Check the DNS service', instruction: 'Check the DNS Service, the Pod addresses behind it, the CoreDNS Pods, and their logs. Names may differ in your cluster.', code: 'kubectl get service kube-dns -n kube-system\nkubectl get endpointslices -n kube-system -l kubernetes.io/service-name=kube-dns\nkubectl get pods -n kube-system -l k8s-app=kube-dns\nkubectl logs -n kube-system -l k8s-app=kube-dns --tail=50', check: 'Finding a name and reaching an app are different checks. Follow missing Pod addresses or error messages to find the cause.' },
+      { title: 'Read the CoreDNS settings', instruction: 'View the CoreDNS ConfigMap without changing it. Check how it finds cluster names and forwards other lookups, using your cluster’s guide.', code: 'kubectl get configmap coredns -n kube-system -o yaml\nkubectl describe deployment coredns -n kube-system', check: 'Names and settings vary by Kubernetes version and provider. Only test changes in a separate practice cluster, with a backup and the documented restart steps.' },
     ],
   },
   traffic: {
     goal: 'Follow a request through a Service to an eligible backend.',
     prerequisites: 'A disposable cluster with the web Deployment, Service and client from the Services practice.',
     steps: [
-      { title: 'Inspect the path', instruction: 'Compare the Service virtual IP with endpoint addresses.', code: 'kubectl get service web -n cka-practice -o wide\nkubectl get endpointslices -l kubernetes.io/service-name=web -n cka-practice -o wide\nkubectl get pods -l app=web -n cka-practice -o wide', check: 'The Service IP is not a Pod IP; endpoint addresses identify backends.' },
+      { title: 'Follow the traffic path', instruction: 'Compare the Service address with the addresses of the Pods it can use.', code: 'kubectl get service web -n cka-practice -o wide\nkubectl get endpointslices -l kubernetes.io/service-name=web -n cka-practice -o wide\nkubectl get pods -l app=web -n cka-practice -o wide', check: 'The Service address is not a Pod address. The endpoint addresses show which Pods can receive traffic.' },
       { title: 'Send requests', instruction: 'Request the Service from the client Pod.', code: 'kubectl exec client -n cka-practice -- wget -qO- http://web', check: 'A successful response confirms this path for this client, not every possible network path.' },
-      { title: 'Inspect a failure', instruction: 'Compare ports, endpoints, Pod readiness and the cluster network implementation.', code: 'kubectl describe service web -n cka-practice\nkubectl describe pod -l app=web -n cka-practice', check: 'A Service with no eligible endpoints cannot route normal traffic to the intended backend.' },
+      { title: 'Check a failed request', instruction: 'Check the Service ports, Pod addresses, Pod readiness, and network setup.', code: 'kubectl describe service web -n cka-practice\nkubectl describe pod -l app=web -n cka-practice', check: 'If the Service has no ready Pod addresses, it cannot send normal traffic to the app.' },
     ],
   },
   'service-types': {
@@ -448,12 +448,12 @@ spec:
       { title: 'Create internal access', instruction: 'Expose the Deployment with a ClusterIP Service.', code: 'kubectl expose deployment web --name=web-internal --port=80 -n cka-practice\nkubectl get service web-internal -n cka-practice', check: 'The ClusterIP is for cluster-internal access.' },
       { title: 'Create a NodePort', instruction: 'Expose the same backend separately.', code: 'kubectl expose deployment web --name=web-node --type=NodePort --port=80 -n cka-practice\nkubectl get service web-node -n cka-practice', check: 'The allocated nodePort is not the container targetPort. Reachability depends on node networking and firewall rules.' },
       { title: 'Inspect external integration', instruction: 'Create a LoadBalancer Service only in an isolated lab and inspect provisioning.', code: 'kubectl expose deployment web --name=web-lb --type=LoadBalancer --port=80 -n cka-practice\nkubectl describe service web-lb -n cka-practice', check: 'External IP may remain pending without a suitable implementation; cloud resources may incur costs.' },
-      { title: 'Test reachable entry points', instruction: 'From a client that can reach the lab node or external address, use the actual NodePort or LoadBalancer address shown by kubectl.', code: 'kubectl get service web-node web-lb -n cka-practice\ncurl http://<reachable-node-address>:<node-port>/', check: 'Network paths and firewall rules must permit the connection. For LoadBalancer, test its assigned address separately; never assume a pending address is reachable.' },
+      { title: 'Try the outside address', instruction: 'From a computer that can reach the practice node or load balancer, use the address and port shown by kubectl.', code: 'kubectl get service web-node web-lb -n cka-practice\ncurl http://<reachable-node-address>:<node-port>/', check: 'The network and firewall must allow the connection. Test the LoadBalancer address separately; a pending address is not ready to use.' },
     ],
   },
   'network-policy': {
-    goal: 'Restrict ingress to selected Pods and test allowed and denied clients.',
-    prerequisites: 'A disposable cluster whose CNI enforces NetworkPolicy, an otherwise empty cka-practice namespace, and unrestricted client egress. This exercise is separate from the diagram.',
+    goal: 'Allow one Pod to reach another, and check that a different Pod is blocked.',
+    prerequisites: 'A disposable cluster whose network plugin applies NetworkPolicy rules, an otherwise empty cka-practice namespace, and clients allowed to make outgoing requests. This exercise is separate from the diagram.',
     steps: [
       { title: 'Prepare labeled Pods', instruction: 'Start a small HTTP server and two clients. Wait for them and record the server Pod IP.', code: `kubectl run db-pod --image=busybox:1.36 --labels=role=db -n cka-practice -- sh -c 'mkdir -p /www; echo ok > /www/index.html; exec httpd -f -p 5432 -h /www'
 kubectl run api-pod --image=busybox:1.36 --labels=role=api -n cka-practice -- sleep 3600
@@ -462,7 +462,7 @@ kubectl wait --for=condition=Ready pod/db-pod pod/api-pod pod/worker-pod -n cka-
 DB_IP=$(kubectl get pod db-pod -n cka-practice -o jsonpath='{.status.podIP}')
 kubectl exec api-pod -n cka-practice -- wget -qO- -T 3 http://$DB_IP:5432/
 kubectl exec worker-pod -n cka-practice -- wget -qO- -T 3 http://$DB_IP:5432/`, check: 'Both clients should receive ok before the policy is applied. These variable assignments use a POSIX shell.' },
-      { title: 'Apply the policy', instruction: 'Save this policy as policy.yaml and apply it in the practice namespace.', code: `apiVersion: networking.k8s.io/v1
+      { title: 'Apply the policy', instruction: 'Save this policy as policy.yaml and apply it in the practice namespace. It allows only the api-labeled Pod to reach the db-labeled Pod on port 5432.', code: `apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-db
@@ -476,20 +476,20 @@ spec:
         matchLabels: {role: api}
     ports:
     - {protocol: TCP, port: 5432}`, check: 'Run kubectl apply -f policy.yaml -n cka-practice. The policy selects destination Pods; the port is the destination port.' },
-      { title: 'Compare clients', instruction: 'After policy propagation, repeat both requests using the DB_IP from step 1.', code: `kubectl exec api-pod -n cka-practice -- wget -qO- -T 3 http://$DB_IP:5432/
+      { title: 'Compare the two clients', instruction: 'Wait a moment for the rule to take effect, then repeat both requests using the DB_IP from step 1.', code: `kubectl exec api-pod -n cka-practice -- wget -qO- -T 3 http://$DB_IP:5432/
 kubectl exec worker-pod -n cka-practice -- wget -qO- -T 3 http://$DB_IP:5432/
 kubectl describe networkpolicy allow-db -n cka-practice`, check: 'The api client should get ok; the worker request should time out or fail. If not, check propagation, labels, additive policies, plugin enforcement and the test path.' },
-      { title: 'Check DNS before limiting egress', instruction: 'Resolve a Service name from the api client, then inspect any existing egress policies before adding restrictions.', code: 'kubectl exec api-pod -n cka-practice -- nslookup kubernetes.default\nkubectl get networkpolicy -n cka-practice -o yaml', check: 'An egress-isolated Pod needs suitable DNS access, typically UDP and TCP port 53. DNS destinations and policy behavior depend on CoreDNS, NodeLocal DNS and the network implementation; test your actual cluster.' },
+      { title: 'Check DNS before blocking outgoing traffic', instruction: 'Look up a Service name from the api Pod. Check existing outgoing-traffic rules before adding any limits.', code: 'kubectl exec api-pod -n cka-practice -- nslookup kubernetes.default\nkubectl get networkpolicy -n cka-practice -o yaml', check: 'A Pod with outgoing traffic limited still needs to reach DNS, usually on UDP and TCP port 53. The exact DNS address depends on your cluster, so test it there.' },
     ],
   },
   gateway: {
-    goal: 'Inspect Gateway API route attachment and backend references.',
+    goal: 'Check that Gateway and Ingress rules point to the right app.',
     prerequisites: 'A disposable cluster with Gateway API CRDs and a compatible controller installed. The lesson YAML examples are separate from its diagram.',
     steps: [
-      { title: 'Check the controller', instruction: 'Inspect installed GatewayClasses and controller readiness before deploying a route.', code: 'kubectl get gatewayclass\nkubectl get pods -A', check: 'A GatewayClass name is provided by its controller; do not assume one exists.' },
-      { title: 'Prepare the backend', instruction: 'Create the shop backend and Service. Adapt the separate lesson Gateway and HTTPRoute YAML: change both metadata.namespace values from shop to cka-practice, use your installed class, and provide a valid TLS Secret.', code: 'kubectl create deployment shop --image=nginx:1.27 -n cka-practice\nkubectl expose deployment shop --port=8080 --target-port=80 -n cka-practice\nkubectl rollout status deployment/shop -n cka-practice\nkubectl get endpointslices -l kubernetes.io/service-name=shop -n cka-practice', check: 'Choose shop-gw, shop.example and Service port 8080 in the lesson example. The HTTPS listener also needs a valid shop-tls Secret.' },
-      { title: 'Inspect status', instruction: 'Save both adapted resources as gateway.yaml. Apply them only in the disposable cluster, then inspect controller conditions.', code: 'kubectl apply -f gateway.yaml -n cka-practice\nkubectl describe gateway shop-gw -n cka-practice\nkubectl describe httproute shop-route -n cka-practice', check: 'Accepted and ResolvedRefs conditions help diagnose attachment and backend issues; successful creation is not proof traffic works.' },
-      { title: 'Compare Ingress', instruction: 'For a separate HTTP exercise, save this as ingress.yaml. Create the web Service from the Services practice, and replace the class with one installed in your disposable lab.', code: `apiVersion: networking.k8s.io/v1
+      { title: 'Check the controller', instruction: 'Check which GatewayClasses are installed and whether their controller is running before making a route.', code: 'kubectl get gatewayclass\nkubectl get pods -A', check: 'A controller provides the GatewayClass name. Your cluster may not have one.' },
+      { title: 'Prepare the app', instruction: 'Create the shop Deployment and Service. In the lesson’s Gateway and HTTPRoute examples, change both namespace values to cka-practice. Use a GatewayClass in your cluster and provide a valid TLS Secret.', code: 'kubectl create deployment shop --image=nginx:1.27 -n cka-practice\nkubectl expose deployment shop --port=8080 --target-port=80 -n cka-practice\nkubectl rollout status deployment/shop -n cka-practice\nkubectl get endpointslices -l kubernetes.io/service-name=shop -n cka-practice', check: 'Use shop-gw, shop.example, and Service port 8080 in the lesson example. The HTTPS listener also needs a valid shop-tls Secret.' },
+      { title: 'Check the route status', instruction: 'Save both updated resources as gateway.yaml. Apply them only in the practice cluster, then check what the controller reports.', code: 'kubectl apply -f gateway.yaml -n cka-practice\nkubectl describe gateway shop-gw -n cka-practice\nkubectl describe httproute shop-route -n cka-practice', check: 'Accepted and ResolvedRefs conditions show whether the route was attached and its Service was found. Creating the resources does not prove traffic works.' },
+      { title: 'Compare Ingress', instruction: 'For a separate HTTP exercise, save this as ingress.yaml. Create the web Service from the Services practice, and use an Ingress class installed in your practice cluster.', code: `apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: web-ingress
@@ -506,41 +506,41 @@ spec:
           service:
             name: web
             port:
-              number: 80`, check: 'Apply the adapted manifest, inspect it with kubectl describe ingress web-ingress -n cka-practice, and test using the controller address and matching Host header. An Ingress requires its own compatible controller.' },
+              number: 80`, check: 'Apply the updated file, inspect it with kubectl describe ingress web-ingress -n cka-practice, then test the controller address with the matching Host header. An Ingress needs a controller that supports its class.' },
     ],
   },
   storage: {
-    goal: 'Mount a persistent claim and inspect its lifecycle.',
+    goal: 'Attach a storage claim to a Pod and see what happens to it.',
     prerequisites: 'A disposable cluster with a default dynamic StorageClass. Use the complete StatefulSet example in its practice guide.',
     steps: [
       { title: 'Inspect storage options', instruction: 'Find available StorageClasses before requesting storage.', code: 'kubectl get storageclass', check: 'Without a usable default class, explicitly select a suitable one or provide a matching static PV.' },
-      { title: 'Create and mount a claim', instruction: 'Apply stateful.yaml from the StatefulSets practice, then inspect the claim and PV.', code: 'kubectl apply -f stateful.yaml\nkubectl get pvc -n cka-practice\nkubectl get pv', check: 'A Bound claim identifies a matching volume; the Pod also needs a successful mount.' },
-      { title: 'Inspect behavior', instruction: 'Write and read a file as in the StatefulSets practice and inspect the claim.', code: 'kubectl describe pvc data-database-0 -n cka-practice', check: 'Persistence depends on the underlying storage. Check reclaim policy before deleting any claim or PV.' },
+      { title: 'Create and mount a claim', instruction: 'Apply stateful.yaml from the StatefulSets practice, then check the claim and volume.', code: 'kubectl apply -f stateful.yaml\nkubectl get pvc -n cka-practice\nkubectl get pv', check: 'A Bound claim is linked to a matching volume. The Pod must still mount the volume successfully.' },
+      { title: 'Check the stored file', instruction: 'Write and read a file as shown in the StatefulSets practice, then check the claim.', code: 'kubectl describe pvc data-database-0 -n cka-practice', check: 'Files stay available based on the storage system. Check the reclaim policy before deleting a claim or volume.' },
     ],
   },
   'volume-binding': {
-    goal: 'Inspect the relationship between a claim, volume and placement.',
+    goal: 'See how a storage claim, volume, and Pod placement affect each other.',
     prerequisites: 'A disposable cluster and a suitable provisioner. Save the PVC and Pod examples from the lesson with compatible names.',
     steps: [
-      { title: 'Inspect the class', instruction: 'Check the binding mode and topology of the selected StorageClass.', code: 'kubectl get storageclass\nkubectl describe storageclass <class-name>', check: 'WaitForFirstConsumer delays binding or provisioning until a consuming Pod can be scheduled.' },
-      { title: 'Create the claim and consumer', instruction: 'For dynamic provisioning, use the complete StatefulSet and claim template from the StatefulSets practice, or prepare a compatible PVC and consuming Pod for the selected class.', code: 'kubectl apply -f stateful.yaml\nkubectl get pvc,pods -n cka-practice', check: 'Inspect both objects: a waiting claim can be expected before an eligible consumer exists. The lesson’s separate static hostPath PV example does not use a StorageClass.' },
-      { title: 'Diagnose binding', instruction: 'Describe the claim, Pod and provisioned PV.', code: 'kubectl describe pvc <claim-name> -n cka-practice\nkubectl describe pod <pod-name> -n cka-practice\nkubectl describe pv <volume-name>', check: 'Capacity, access mode, class, volume topology and provisioner events can all affect binding.' },
+      { title: 'Check the storage class', instruction: 'Check when a volume can be connected and which nodes or zones it supports.', code: 'kubectl get storageclass\nkubectl describe storageclass <class-name>', check: 'WaitForFirstConsumer waits for a Pod to help choose a place for the volume.' },
+      { title: 'Create the claim and Pod', instruction: 'For dynamic storage, use the complete StatefulSet example from the StatefulSets practice, or prepare a matching PVC and Pod for this storage class.', code: 'kubectl apply -f stateful.yaml\nkubectl get pvc,pods -n cka-practice', check: 'A claim may wait until a Pod needs it. The separate hostPath example in the lesson does not use a StorageClass.' },
+      { title: 'Find why the volume is waiting', instruction: 'Read details for the claim, Pod, and volume.', code: 'kubectl describe pvc <claim-name> -n cka-practice\nkubectl describe pod <pod-name> -n cka-practice\nkubectl describe pv <volume-name>', check: 'The requested size, access mode, storage class, location, and driver messages can explain why the volume is waiting.' },
     ],
   },
   provisioning: {
-    goal: 'Inspect dynamic provisioning and reclaim behavior.',
+    goal: 'See how Kubernetes creates a volume and what happens when its claim is deleted.',
     prerequisites: 'A disposable cluster with an installed CSI provisioner and storage you are allowed to create and delete.',
     steps: [
-      { title: 'Inspect a class', instruction: 'Find the provisioner, binding mode and reclaim policy.', code: 'kubectl get storageclass\nkubectl describe storageclass <class-name>', check: 'A StorageClass describes provisioning; it does not install its CSI driver.' },
-      { title: 'Define a practice class', instruction: 'On a disposable cluster, adapt this example to the installed CSI driver and its required parameters. Save it as storage-class.yaml, check that the name is unused, and apply it only after review.', code: `apiVersion: storage.k8s.io/v1
+      { title: 'Check a storage class', instruction: 'Find which storage driver it uses, when it creates a volume, and what happens when a claim is deleted.', code: 'kubectl get storageclass\nkubectl describe storageclass <class-name>', check: 'A StorageClass gives instructions for making storage. It does not install the CSI driver.' },
+      { title: 'Make a practice class', instruction: 'In a practice cluster, adapt this example to a CSI driver that is already installed. Save it as storage-class.yaml, check that the name is free, and review it before applying.', code: `apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: practice-storage
 provisioner: <installed-csi-provisioner>
 reclaimPolicy: Retain
-volumeBindingMode: WaitForFirstConsumer`, check: 'This example does not install a driver or set every provider-specific parameter. Check the driver documentation before creating the class.' },
+volumeBindingMode: WaitForFirstConsumer`, check: 'This example does not install a driver or include every setting your provider may need. Read the driver guide before creating the class.' },
       { title: 'Request storage', instruction: 'Copy the StatefulSets practice manifest and add storageClassName: practice-storage under volumeClaimTemplates.spec before applying it. Then inspect the claim and PV.', code: 'kubectl apply -f stateful.yaml\nkubectl get pvc -n cka-practice\nkubectl describe pvc data-database-0 -n cka-practice\nkubectl get pv', check: 'A compatible provisioner creates a PV when its binding conditions are met. Inspect events if the claim stays Pending.' },
-      { title: 'Plan cleanup', instruction: 'Inspect the bound PV’s reclaim policy before removing the practice resources.', code: 'kubectl describe pv <volume-name>', check: 'Delete may remove backing storage; Retain requires deliberate administrator cleanup. Never test this with real data.' },
+      { title: 'Check before cleanup', instruction: 'Read the volume’s reclaim policy before removing the practice resources.', code: 'kubectl describe pv <volume-name>', check: 'Delete may erase the real storage. Retain means an admin must clean it up. Never test this with real data.' },
     ],
   },
   configuration: {
@@ -566,9 +566,9 @@ spec:
   volumes:
   - name: settings
     configMap: {name: app-config}`, check: 'Run kubectl apply -f config-pod.yaml -n cka-practice, then kubectl wait --for=condition=Ready pod/config-viewer -n cka-practice --timeout=120s.' },
-      { title: 'Update and compare', instruction: 'Change the ConfigMap, then compare the running container environment and projected file. Check the file again after a delay.', code: 'kubectl create configmap app-config --from-literal=MODE=updated --dry-run=client -o yaml -n cka-practice | kubectl apply -f - -n cka-practice\nkubectl exec config-viewer -n cka-practice -- printenv MODE\nkubectl exec config-viewer -n cka-practice -- cat /etc/app/MODE', check: 'The environment remains demo; the mounted file eventually becomes updated. A subPath mount does not receive projected updates, and applications must reread changed files.' },
-      { title: 'Read the new environment', instruction: 'Delete this disposable Pod and recreate it from the saved manifest, then inspect its environment.', code: 'kubectl delete pod config-viewer -n cka-practice\nkubectl apply -f config-pod.yaml -n cka-practice\nkubectl wait --for=condition=Ready pod/config-viewer -n cka-practice --timeout=120s\nkubectl exec config-viewer -n cka-practice -- printenv MODE', check: 'The replacement reads updated. Secrets are separate resources; base64 is not encryption.' },
-      { title: 'Inspect a dummy Secret reference', instruction: 'Create only a fake value. In a real environment, avoid putting credentials in shell history and follow approved secret-management procedures.', code: 'kubectl create secret generic demo-credentials --from-literal=password=practice-only -n cka-practice\nkubectl describe secret demo-credentials -n cka-practice', check: 'The output shows metadata and key names rather than the value. A Pod can use secretKeyRef or mount a Secret; base64 is not encryption, and RBAC and encryption at rest matter.' },
+      { title: 'Change the value and compare', instruction: 'Update the ConfigMap. Check the value in the running container and the file mounted into it. Check the file again after a short wait.', code: 'kubectl create configmap app-config --from-literal=MODE=updated --dry-run=client -o yaml -n cka-practice | kubectl apply -f - -n cka-practice\nkubectl exec config-viewer -n cka-practice -- printenv MODE\nkubectl exec config-viewer -n cka-practice -- cat /etc/app/MODE', check: 'The environment value stays demo, but the mounted file eventually changes to updated. A subPath mount does not get these updates. Apps must read the file again to see its new value.' },
+      { title: 'Read the new environment value', instruction: 'Delete this practice Pod and create it again from the saved file. Then check its environment.', code: 'kubectl delete pod config-viewer -n cka-practice\nkubectl apply -f config-pod.yaml -n cka-practice\nkubectl wait --for=condition=Ready pod/config-viewer -n cka-practice --timeout=120s\nkubectl exec config-viewer -n cka-practice -- printenv MODE', check: 'The new Pod reads updated. Secrets are separate objects. Base64 only changes how text looks; it does not hide the value.' },
+      { title: 'Check a fake Secret', instruction: 'Use only a fake value. Never put real passwords in shell history; follow your organization’s approved way to manage secrets.', code: 'kubectl create secret generic demo-credentials --from-literal=password=practice-only -n cka-practice\nkubectl describe secret demo-credentials -n cka-practice', check: 'The output shows the Secret’s name and key names, not the value. A Pod can read a Secret as an environment value or a file. Base64 does not hide it, so limit access and enable encryption at rest.' },
       { title: 'Consume the dummy Secret', instruction: 'Save this example as secret-pod.yaml and apply it in the practice namespace. It checks for the dummy value without printing it.', code: `apiVersion: v1
 kind: Pod
 metadata:
@@ -596,19 +596,19 @@ spec:
     ],
   },
   rbac: {
-    goal: 'Grant a ServiceAccount read-only access to Pods in one namespace.',
-    prerequisites: 'A disposable cluster and credentials allowed to create Roles and RoleBindings and test impersonation.',
+    goal: 'Give a ServiceAccount permission to read Pods in one namespace, but not delete them.',
+    prerequisites: 'A disposable cluster and permission to create Roles, RoleBindings, and test requests as another account.',
     steps: [
-      { title: 'Create an identity and role', instruction: 'Create a ServiceAccount and a namespace-scoped Role.', code: 'kubectl create serviceaccount reader -n cka-practice\nkubectl create role pod-reader --verb=get,list,watch --resource=pods -n cka-practice', check: 'A Role defines permissions; by itself it does not grant them to an identity.' },
-      { title: 'Bind the identity', instruction: 'Create a RoleBinding to that ServiceAccount.', code: 'kubectl create rolebinding reader-binding --role=pod-reader --serviceaccount=cka-practice:reader -n cka-practice\nkubectl describe rolebinding reader-binding -n cka-practice', check: 'The RoleBinding grants the Role within cka-practice.' },
-      { title: 'Test access', instruction: 'Check a permitted and a non-granted verb as the ServiceAccount.', code: 'kubectl auth can-i list pods -n cka-practice --as=system:serviceaccount:cka-practice:reader\nkubectl auth can-i delete pods -n cka-practice --as=system:serviceaccount:cka-practice:reader', check: 'Other bindings can also grant access; if results differ, inspect all relevant bindings and impersonation permissions.' },
+      { title: 'Create an account and Role', instruction: 'Create a ServiceAccount and a Role that allows reading Pods in this namespace.', code: 'kubectl create serviceaccount reader -n cka-practice\nkubectl create role pod-reader --verb=get,list,watch --resource=pods -n cka-practice', check: 'The Role lists what actions are allowed. By itself, it does not give those permissions to anyone.' },
+      { title: 'Give the account the Role', instruction: 'Create a RoleBinding to connect the Role to the ServiceAccount.', code: 'kubectl create rolebinding reader-binding --role=pod-reader --serviceaccount=cka-practice:reader -n cka-practice\nkubectl describe rolebinding reader-binding -n cka-practice', check: 'This RoleBinding gives the account the Role’s permissions in cka-practice only.' },
+      { title: 'Test what it can do', instruction: 'Check whether the ServiceAccount can list Pods and whether it can delete them.', code: 'kubectl auth can-i list pods -n cka-practice --as=system:serviceaccount:cka-practice:reader\nkubectl auth can-i delete pods -n cka-practice --as=system:serviceaccount:cka-practice:reader', check: 'Other Roles may also give permission. If the results are unexpected, check all bindings and whether you can test as this account.' },
     ],
   },
   security: {
-    goal: 'Inspect a Pod security context and namespace policy.',
-    prerequisites: 'A disposable cluster. A security policy or admission controller may reject the example; that is useful evidence.',
+    goal: 'Check the security settings on a Pod and the rules for its namespace.',
+    prerequisites: 'A disposable cluster. The cluster may refuse the example because of its security rules; that result is useful to see.',
     steps: [
-      { title: 'Inspect namespace policy', instruction: 'Check namespace labels before applying a Pod.', code: 'kubectl get namespace cka-practice --show-labels', check: 'Pod Security Admission uses namespace labels. PodSecurityPolicy was removed in Kubernetes 1.25.' },
+      { title: 'Check the namespace rules', instruction: 'Check the namespace labels before creating a Pod.', code: 'kubectl get namespace cka-practice --show-labels', check: 'Pod Security Admission reads namespace labels to apply security rules. PodSecurityPolicy was removed in Kubernetes 1.25.' },
       { title: 'Try a restricted workload', instruction: 'Save this Pod as secure-pod.yaml and apply it in the disposable namespace.', code: `apiVersion: v1
 kind: Pod
 metadata:
@@ -627,23 +627,23 @@ spec:
       readOnlyRootFilesystem: true
       capabilities:
         drop: [ALL]`, check: 'Run kubectl apply -f secure-pod.yaml -n cka-practice and kubectl describe pod secure-pod -n cka-practice. Admission, runtime support and image requirements can affect the outcome.' },
-      { title: 'Verify the process', instruction: 'If it starts, inspect its effective identity.', code: 'kubectl wait --for=condition=Ready pod/secure-pod -n cka-practice --timeout=120s\nkubectl exec secure-pod -n cka-practice -- id', check: 'The process should use UID 10001. A security context reduces risk but does not replace image, RBAC or network controls.' },
+      { title: 'Check the running process', instruction: 'If the Pod starts, check which user ID its process uses.', code: 'kubectl wait --for=condition=Ready pod/secure-pod -n cka-practice --timeout=120s\nkubectl exec secure-pod -n cka-practice -- id', check: 'The process should use user ID 10001. These settings lower risk, but you still need safe images, access rules, and network rules.' },
     ],
   },
   'cluster-troubleshooting': {
-    goal: 'Follow node symptoms from the API to the node service.',
+    goal: 'Use cluster messages and node checks to find why a node is not ready.',
     prerequisites: 'An isolated disposable Linux kubeadm lab with console access and permission to inspect node services. Do not stop services on a shared cluster.',
     steps: [
-      { title: 'Identify the symptom', instruction: 'Inspect node status, conditions and events from a working control-plane client.', code: 'kubectl get nodes -o wide\nkubectl describe node <node-name>\nkubectl get events -A --sort-by=.lastTimestamp', check: 'NotReady is a symptom, not proof that kubelet is the cause.' },
+      { title: 'Check what the cluster reports', instruction: 'From a working kubectl connection, check the node status, reasons, and recent events.', code: 'kubectl get nodes -o wide\nkubectl describe node <node-name>\nkubectl get events -A --sort-by=.lastTimestamp', check: 'NotReady tells you the node has a problem. It does not prove kubelet caused it.' },
       { title: 'Inspect the host', instruction: 'On the affected disposable node, inspect the kubelet and runtime.', code: 'sudo systemctl status kubelet --no-pager\nsudo journalctl -u kubelet -n 100 --no-pager\nsudo systemctl status containerd --no-pager', check: 'The runtime service name may differ. Use logs and configuration to establish the cause.' },
-      { title: 'Repair and verify', instruction: 'If evidence confirms that kubelet is stopped, start it on that lab node and recheck from the client.', code: 'sudo systemctl start kubelet\nkubectl get nodes -w', check: 'Stop the watch with Ctrl+C. Investigate remaining conditions instead of assuming every node issue is fixed.' },
+      { title: 'Fix and check again', instruction: 'Only if the evidence shows kubelet is stopped, start it on the practice node and check the node again.', code: 'sudo systemctl start kubelet\nkubectl get nodes -w', check: 'Stop watching with Ctrl+C. Check any remaining problems; starting kubelet may not fix everything.' },
     ],
   },
   'workload-troubleshooting': {
-    goal: 'Trace an application failure to configuration and verify the repair.',
+    goal: 'Find a bad app setting, fix it, and check that the app starts.',
     prerequisites: 'A disposable cluster and an empty cka-practice namespace. This real BusyBox test is separate from the fictional app in the diagram.',
     steps: [
-      { title: 'Create and investigate', instruction: 'Save this example as diagnosis.yaml, apply it in cka-practice, then inspect the Pod and its previous logs after a restart.', code: `apiVersion: v1
+      { title: 'Create the test and find the problem', instruction: 'Save this example as diagnosis.yaml and apply it in cka-practice. Check the Pod and its previous logs after it restarts.', code: `apiVersion: v1
 kind: ConfigMap
 metadata:
   name: api-settings
@@ -672,17 +672,17 @@ spec:
         command: ["sh", "-c", "if [ \\"$WORKERS\\" = 0 ]; then echo 'WORKERS must be at least 1'; exit 1; fi; echo \\"WORKERS=$WORKERS\\"; sleep 3600"]`, check: 'Run kubectl apply -f diagnosis.yaml -n cka-practice, kubectl get pods -n cka-practice and kubectl logs <pod-name> -n cka-practice --previous. Previous logs exist only after a restart.' },
       { title: 'Inspect and correct configuration', instruction: 'Compare the ConfigMap value with the log. Edit api-settings in this disposable namespace and change WORKERS to "1".', code: 'kubectl get configmap api-settings -n cka-practice -o yaml\nkubectl edit configmap api-settings -n cka-practice', check: 'Changing a ConfigMap does not update environment variables inside existing containers.' },
       { title: 'Replace and verify', instruction: 'Restart the test Deployment so its new container reads the updated environment, then check its output.', code: 'kubectl rollout restart deployment/api -n cka-practice\nkubectl rollout status deployment/api -n cka-practice\nkubectl logs deployment/api -c api -n cka-practice', check: 'The test container prints WORKERS=1. A completed rollout alone does not prove a real application works.' },
-      { title: 'Select and save logs', instruction: 'Choose a new, non-sensitive output file and the actual Pod and container names. Capture recent logs, then inspect resource metrics if the metrics API is installed.', code: 'kubectl logs <pod-name> -c api -n cka-practice --timestamps --tail=100 > <new-log-file>\nkubectl top pod <pod-name> -n cka-practice', check: 'Use --previous for an earlier container instance when available. Do not copy real credentials into log files; redirected output can overwrite the chosen file.' },
+      { title: 'Save and check logs', instruction: 'Choose a new file name that does not contain private data, and use the real Pod and container names. Save recent logs, then check resource use if metrics are available.', code: 'kubectl logs <pod-name> -c api -n cka-practice --timestamps --tail=100 > <new-log-file>\nkubectl top pod <pod-name> -n cka-practice', check: 'Use --previous to ask for logs from the last container, if available. Do not save real credentials in a log file. The > symbol overwrites the file you choose.' },
     ],
   },
   jsonpath: {
-    goal: 'Use JSONPath to list resource fields and find Running Pods.',
+    goal: 'Use JSONPath to show Pod names, find running Pods, and print their nodes.',
     prerequisites: 'kubectl access to a disposable cluster with Pods in the cka-practice namespace.',
     steps: [
-      { title: 'List Pod names', instruction: 'Query the practice Pods and compare the selected names with ordinary kubectl output.', code: `kubectl get pods -n cka-practice
-kubectl get pods -n cka-practice -o=jsonpath='{.items[*].metadata.name}'`, check: 'The field path selects each Pod name from the returned items; no resources are changed.' },
-      { title: 'Filter by phase', instruction: 'Print only names whose Pod phase is Running.', code: `kubectl get pods -n cka-practice -o=jsonpath='{range .items[?(@.status.phase=="Running")]}{.metadata.name}{"\\n"}{end}'`, check: 'The predicate filters list items using status.phase. An empty result can mean there are no matches or the query target is not what you expected.' },
-      { title: 'Format useful columns', instruction: 'Print each Pod name alongside the node it is assigned to.', code: `kubectl get pods -n cka-practice -o=jsonpath='{range .items[*]}{.metadata.name}{"\\t"}{.spec.nodeName}{"\\n"}{end}'`, check: 'Compare the output with kubectl get pods -o wide. Pending Pods may not have a nodeName.' },
+      { title: 'List Pod names', instruction: 'Ask kubectl for the practice Pods, then use JSONPath to show only their names.', code: `kubectl get pods -n cka-practice
+kubectl get pods -n cka-practice -o=jsonpath='{.items[*].metadata.name}'`, check: 'The expression reads the name field for each Pod in the result. It does not change anything.' },
+      { title: 'Show only running Pods', instruction: 'Print the names of Pods whose phase is Running.', code: `kubectl get pods -n cka-practice -o=jsonpath='{range .items[?(@.status.phase=="Running")]}{.metadata.name}{"\\n"}{end}'`, check: 'The filter checks status.phase for each Pod. No output may mean none are Running, or that the query needs checking.' },
+      { title: 'Show names and nodes', instruction: 'Print each Pod name next to the node it is using.', code: `kubectl get pods -n cka-practice -o=jsonpath='{range .items[*]}{.metadata.name}{"\\t"}{.spec.nodeName}{"\\n"}{end}'`, check: 'Compare with kubectl get pods -o wide. A Pending Pod may not have a node yet.' },
     ],
   },
 }
