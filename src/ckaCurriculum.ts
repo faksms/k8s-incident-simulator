@@ -35,6 +35,7 @@ export const ckaCurriculum = [
     { title: 'Troubleshoot cluster components', topics: ['cluster-troubleshooting', 'static-pods', 'architecture'] },
     { title: 'Monitor cluster and application resource use', topics: ['workload-troubleshooting', 'resource-requests'] },
     { title: 'Inspect container output and logs', topics: ['workload-troubleshooting'] },
+    { title: 'Query Kubernetes resources with JSONPath', topics: ['jsonpath'] },
     { title: 'Troubleshoot Services and networking', topics: ['service-types', 'dns', 'network-policy', 'gateway', 'cluster-troubleshooting'] },
   ] },
 ]

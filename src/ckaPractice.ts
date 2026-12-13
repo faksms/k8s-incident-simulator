@@ -675,4 +675,14 @@ spec:
       { title: 'Select and save logs', instruction: 'Choose a new, non-sensitive output file and the actual Pod and container names. Capture recent logs, then inspect resource metrics if the metrics API is installed.', code: 'kubectl logs <pod-name> -c api -n cka-practice --timestamps --tail=100 > <new-log-file>\nkubectl top pod <pod-name> -n cka-practice', check: 'Use --previous for an earlier container instance when available. Do not copy real credentials into log files; redirected output can overwrite the chosen file.' },
     ],
   },
+  jsonpath: {
+    goal: 'Use JSONPath to list resource fields and find Running Pods.',
+    prerequisites: 'kubectl access to a disposable cluster with Pods in the cka-practice namespace.',
+    steps: [
+      { title: 'List Pod names', instruction: 'Query the practice Pods and compare the selected names with ordinary kubectl output.', code: `kubectl get pods -n cka-practice
+kubectl get pods -n cka-practice -o=jsonpath='{.items[*].metadata.name}'`, check: 'The field path selects each Pod name from the returned items; no resources are changed.' },
+      { title: 'Filter by phase', instruction: 'Print only names whose Pod phase is Running.', code: `kubectl get pods -n cka-practice -o=jsonpath='{range .items[?(@.status.phase=="Running")]}{.metadata.name}{"\\n"}{end}'`, check: 'The predicate filters list items using status.phase. An empty result can mean there are no matches or the query target is not what you expected.' },
+      { title: 'Format useful columns', instruction: 'Print each Pod name alongside the node it is assigned to.', code: `kubectl get pods -n cka-practice -o=jsonpath='{range .items[*]}{.metadata.name}{"\\t"}{.spec.nodeName}{"\\n"}{end}'`, check: 'Compare the output with kubectl get pods -o wide. Pending Pods may not have a nodeName.' },
+    ],
+  },
 }

@@ -35,7 +35,7 @@ describe('learning paths', () => {
   it('links every published competency group to existing lessons', () => {
     const topics = new Set(learningPaths[0].topics.map(topic => topic.id))
     expect(ckaCurriculum.map(domain => domain.weight)).toEqual([25, 15, 20, 10, 30])
-    expect(ckaCurriculum.map(domain => domain.skills.length)).toEqual([8, 5, 6, 3, 5])
+    expect(ckaCurriculum.map(domain => domain.skills.length)).toEqual([8, 5, 6, 3, 6])
     for (const domain of ckaCurriculum) {
       for (const skill of domain.skills) {
         expect(skill.topics.length).toBeGreaterThan(0)
@@ -43,6 +43,7 @@ describe('learning paths', () => {
       }
     }
     expect(ckaCurriculum[1].skills.find(skill => skill.title.includes('scheduling'))?.topics).toContain('multiple-schedulers')
+    expect(ckaCurriculum.find(domain => domain.title === 'Troubleshooting')?.skills.find(skill => skill.topics.includes('jsonpath'))?.title).toContain('JSONPath')
   })
 
   it('rotates on UTC Mondays and wraps around the scenario library', () => {

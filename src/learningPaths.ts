@@ -55,6 +55,7 @@ export const learningPaths: LearningPath[] = [
       { id: 'security', title: 'Threat modeling and production security' },
       { id: 'cluster-troubleshooting', title: 'Cluster troubleshooting' },
       { id: 'workload-troubleshooting', title: 'Workload troubleshooting' },
+      { id: 'jsonpath', title: 'Query Kubernetes resources with JSONPath' },
     ],
   },
 ]

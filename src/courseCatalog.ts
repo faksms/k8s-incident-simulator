@@ -23,7 +23,7 @@ export const courseChapters: CourseChapter[] = [
     { id: 'rbac' }, { id: 'security' },
   ] },
   { id: 'troubleshooting', title: 'Troubleshooting', description: 'Diagnose cluster and workload failures.', topics: [
-    { id: 'cluster-troubleshooting' }, { id: 'workload-troubleshooting' },
+    { id: 'cluster-troubleshooting' }, { id: 'workload-troubleshooting' }, { id: 'jsonpath' },
   ] },
 ]
 

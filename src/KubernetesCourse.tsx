@@ -29,6 +29,7 @@ import { AccessLab, ConfigurationLab, DiscoveryLab, NamespaceLab, SchedulingLab,
 import { foundationLabs } from './lessons/FoundationLabs'
 import { administrationLabs } from './lessons/AdministrationLabs'
 import { networkStorageLessonLabs } from './lessons/NetworkStorageLabs'
+import JsonPathGuide from './lessons/JsonPathGuide'
 import TerminologyGuide from './lessons/TerminologyGuide'
 import LearningMaterials, { materials } from './LearningMaterials'
 import type { Material } from './LearningMaterials'
@@ -60,6 +61,7 @@ export const specializedLessonScenes: Record<string, ComponentType> = {
   dns: DiscoveryLab, storage: StorageLab, rbac: AccessLab, scheduling: SchedulingLab, 'multiple-schedulers': MultipleSchedulersLab, 'priority-classes': PriorityIntro,
   'kubeadm-upgrade': KubeadmUpgradeLab, 'etcd-recovery': EtcdRecoveryLab, 'volume-binding': VolumeBindingLab, 'static-pods': StaticPodLab, 'limit-range': LimitRangeLab, 'workload-controllers': WorkloadControllersLab,
   namespaces: NamespaceLab, configuration: ConfigurationLab, rollouts: RolloutLab,
+  jsonpath: JsonPathGuide,
 }
 const allLessons = [...lessons, ...allExtendedLessons]
 const orderedIds = courseChapters.flatMap(chapter => flattenTopics(chapter.topics))
