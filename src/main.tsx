@@ -5,10 +5,9 @@ import KubernetesCourse, { courseLessonIds, initialLessonIndex } from './Kuberne
 import ClusterArchitecture from './ClusterArchitecture'
 import PracticalLab from './PracticalLab'
 import LearningDashboard from './LearningDashboard'
-import { incidentProgressId, learningPaths, pathChapters, serviceLabProgressId, weeklyIncidentIndex } from './learningPaths'
-import { decodeProgress, progressKey } from './progress'
-import { decodePracticeProgress, practiceProgressKey, recordPracticeRun } from './practiceProgress'
-import type { PracticeRun } from './practiceProgress'
+import { learningPaths, pathChapters, serviceLabProgressId, weeklyIncidentIndex } from './learningPaths'
+import { useLearningProgress } from './useLearningProgress'
+import type { OAuthProvider } from './supabaseClient'
 import { parseRoute, routeHash } from './routes'
 import type { ReturnRoute, Route } from './routes'
 import './index.css'
@@ -16,46 +15,10 @@ import './SitePolish.css'
 
 function LearningPath() {
   const [route, setRoute] = React.useState<Route>(() => parseRoute(window.location.hash, courseLessonIds, incidentCount))
+  const progress = useLearningProgress()
+  const { passedLessons, practiceProgress, storageError, markPassed, recordIncident } = progress
   const lastLesson = React.useRef(courseLessonIds[initialLessonIndex])
   if (route.page === 'lesson') lastLesson.current = route.id
-  const [savedProgress] = React.useState(() => {
-    try {
-      return { lessons: decodeProgress(window.localStorage.getItem(progressKey)), error: false }
-    } catch (error) {
-      console.warn('Could not load course progress:', error)
-      return { lessons: new Set<string>(), error: true }
-    }
-  })
-  const [passedLessons, setPassedLessons] = React.useState(savedProgress.lessons)
-  const [storageError, setStorageError] = React.useState(savedProgress.error)
-  const [savedPractice] = React.useState(() => {
-    try {
-      return { progress: decodePracticeProgress(window.localStorage.getItem(practiceProgressKey)), error: false }
-    } catch (error) {
-      console.warn('Could not load practice progress:', error)
-      return { progress: {}, error: true }
-    }
-  })
-  const [practiceProgress, setPracticeProgress] = React.useState(savedPractice.progress)
-  const [practiceStorageError, setPracticeStorageError] = React.useState(savedPractice.error)
-  React.useEffect(() => {
-    if (storageError) return
-    try {
-      window.localStorage.setItem(progressKey, JSON.stringify([...passedLessons]))
-    } catch (error) {
-      console.warn('Could not save course progress:', error)
-      setStorageError(true)
-    }
-  }, [passedLessons, storageError])
-  React.useEffect(() => {
-    if (practiceStorageError) return
-    try {
-      window.localStorage.setItem(practiceProgressKey, JSON.stringify(practiceProgress))
-    } catch (error) {
-      console.warn('Could not save practice progress:', error)
-      setPracticeStorageError(true)
-    }
-  }, [practiceProgress, practiceStorageError])
   React.useEffect(() => {
     const readLocation = () => setRoute(parseRoute(window.location.hash, courseLessonIds, incidentCount))
     window.addEventListener('popstate', readLocation)
@@ -68,9 +31,6 @@ function LearningPath() {
     setRoute(next)
     window.scrollTo(0, 0)
   }
-  function markPassed(id: string) {
-    setPassedLessons(current => new Set(current).add(id))
-  }
   function openPractical(from: ReturnRoute) {
     navigate({ page: 'lab', from })
   }
@@ -82,10 +42,6 @@ function LearningPath() {
   }
   function openIncidents(index: number, weekly: boolean, from: ReturnRoute) {
     navigate({ page: 'incidents', index, guided: !weekly, from })
-  }
-  function recordIncident(index: number, run: PracticeRun) {
-    markPassed(incidentProgressId(index))
-    setPracticeProgress(current => recordPracticeRun(current, index, run))
   }
   const home: ReturnRoute = route.page === 'architecture' ? route : { page: 'architecture' }
   const dashboard: ReturnRoute = { page: 'dashboard' }
@@ -102,11 +58,19 @@ function LearningPath() {
       : route.page === 'lab'
         ? <PracticalLab onBack={() => navigate(route.from)} onVerified={() => markPassed(serviceLabProgressId)} />
         : route.page === 'dashboard'
-          ? <LearningDashboard passed={passedLessons} practiceProgress={practiceProgress} lessonIds={['architecture', ...courseLessonIds]} incidentCount={incidentCount} weeklyIndex={weeklyIncidentIndex(new Date(), incidentCount)} onTopic={openTopic} onLab={() => openPractical(dashboard)} onIncident={index => openIncidents(index, true, dashboard)} onBack={() => navigate(home)} />
+          ? <LearningDashboard passed={passedLessons} practiceProgress={practiceProgress} lessonIds={['architecture', ...courseLessonIds]} incidentCount={incidentCount} weeklyIndex={weeklyIncidentIndex(new Date(), incidentCount)} onTopic={openTopic} onLab={() => openPractical(dashboard)} onIncident={index => openIncidents(index, true, dashboard)} onBack={() => navigate(home)} account={{
+              status: progress.accountStatus,
+              configured: progress.accountConfigured,
+              email: progress.accountEmail,
+              error: progress.accountError,
+              onSignIn: (provider: OAuthProvider) => { void progress.signIn(provider) },
+              onSignOut: () => { void progress.signOut() },
+              onRetry: progress.retrySync,
+            }} />
           : route.page === 'incidents'
             ? <App initialIndex={route.index} initialGuided={route.guided} onScenarioChange={(index, guided) => navigate({ ...route, index, guided })} onReturnToCourse={() => route.from.page === 'lesson' ? navigate(route.from) : openTopic(lastLesson.current)} onDashboard={() => navigate(dashboard)} onTopic={openTopic} onReviewed={recordIncident} />
             : <main className="welcome"><section className="welcome-card"><h1>Page not found</h1><p>This link does not match a lesson or exercise.</p><button className="primary-button" onClick={() => navigate(home)}>Go to the start</button></section></main>
-  return <>{(storageError || practiceStorageError) && <p className="progress-storage-warning" role="alert">Some progress could not be saved or loaded in this browser. Affected records will only be kept for this session.</p>}{page}</>
+  return <>{storageError && <p className="progress-storage-warning" role="alert">Some progress could not be saved or loaded in this browser. Affected records will only be kept for this session.</p>}{page}</>
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

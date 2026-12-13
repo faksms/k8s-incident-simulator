@@ -6,6 +6,9 @@
 .dashboard-kicker{color:#79dab7;font-size:11px;font-weight:700;letter-spacing:.12em}
 .dashboard-shell h1{max-width:750px;margin:10px 0;font:700 clamp(32px,4vw,48px)/1.1 'Space Grotesk',sans-serif;letter-spacing:-.03em}
 .dashboard-intro,.dashboard-section-heading>p,.dashboard-note,.dashboard-card p{color:#b7c8d8;line-height:1.6}
+.account-panel{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:24px 0;padding:20px;border:1px solid #37576a;border-radius:12px;background:#0d1b2a}
+.account-panel-copy{min-width:0}.account-panel-copy .dashboard-kicker{margin:0 0 7px}.account-panel h2{margin:0 0 7px;font-size:19px}.account-panel-copy>p:not(.dashboard-kicker){margin:0;color:#b7c8d8;font-size:13px;line-height:1.55}.account-panel-copy .account-email{margin-top:8px}.account-panel-copy .account-email strong{overflow-wrap:anywhere;color:#e3faf1}.account-panel-copy .account-error{margin-top:8px;color:#ffca9b}
+.account-setup-hint{margin-top:8px!important}.account-panel-actions,.account-provider-buttons,.account-auth-actions{display:flex;flex-wrap:wrap;gap:8px}.account-panel button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 11px;border:1px solid #4b6878;border-radius:7px;background:#152b3c;color:#e3faf1;font-size:12px;font-weight:700;cursor:pointer}.account-panel button:hover:not(:disabled){background:#204238}.account-panel button:focus-visible{outline:2px solid #65d8e6;outline-offset:3px}.account-panel button:disabled{opacity:.6;cursor:wait}
 .dashboard-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:28px 0 10px}
 .dashboard-summary div{display:grid;gap:6px;padding:18px;border:1px solid #315545;border-radius:10px;background:#10251f}
 .dashboard-summary strong{color:#8fe5c5;font-size:22px}.dashboard-summary span{color:#bfcec8;font-size:13px}
@@ -31,4 +34,4 @@
 .architecture-learning-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 @media(max-width:620px){.course-header .course-skip{font-size:11px;margin-left:0}.course-header .course-brand{margin-right:auto}.course-header{height:auto;min-height:62px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}}
 @media(max-width:850px){.dashboard-paths{grid-template-columns:1fr}.dashboard-practice-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){.dashboard-header span{font-size:9px}.dashboard-header{padding:12px}.dashboard-shell{padding:20px 14px}.dashboard-summary,.dashboard-practice-grid{grid-template-columns:1fr}.dashboard-section-heading{align-items:start;flex-direction:column}}
+@media(max-width:600px){.dashboard-header span{font-size:9px}.dashboard-header{padding:12px}.dashboard-shell{padding:20px 14px}.dashboard-summary,.dashboard-practice-grid{grid-template-columns:1fr}.dashboard-section-heading{align-items:start;flex-direction:column}.account-panel{align-items:stretch;flex-direction:column;padding:16px}.account-panel-actions,.account-provider-buttons,.account-auth-actions{width:100%}.account-panel button{flex:1}}

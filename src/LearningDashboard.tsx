@@ -2,6 +2,8 @@ import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Terminal } from 'lucide-
 import { incidentProgressId, learningPaths, nextPathTopic, pathChapters, serviceLabProgressId } from './learningPaths'
 import { ckaCurriculum } from './ckaCurriculum'
 import type { PracticeProgress } from './practiceProgress'
+import AccountPanel from './AccountPanel'
+import type { AccountPanelProps } from './AccountPanel'
 import './LearningDashboard.css'
 
 type Props = {
@@ -14,9 +16,10 @@ type Props = {
   onLab: () => void
   onIncident: (index: number) => void
   onBack: () => void
+  account: AccountPanelProps
 }
 
-export default function LearningDashboard({ passed, practiceProgress, lessonIds, incidentCount, weeklyIndex, onTopic, onLab, onIncident, onBack }: Props) {
+export default function LearningDashboard({ passed, practiceProgress, lessonIds, incidentCount, weeklyIndex, onTopic, onLab, onIncident, onBack, account }: Props) {
   const completedLessons = lessonIds.filter(id => passed.has(id)).length
   const reviewedIncidents = Array.from({ length: incidentCount }, (_, index) => passed.has(incidentProgressId(index))).filter(Boolean).length
   const runs = Object.values(practiceProgress).reduce((total, item) => ({
@@ -30,13 +33,14 @@ export default function LearningDashboard({ passed, practiceProgress, lessonIds,
     <div className="dashboard-shell">
       <p className="dashboard-kicker">LEARN · PRACTICE · REVISIT</p>
       <h1>Build confidence, one skill at a time.</h1>
-      <p className="dashboard-intro">Choose a path or jump into practice. Your checks and completed exercises are saved in this browser when storage is available.</p>
+      <p className="dashboard-intro">Choose a path or jump into practice. Progress is saved in this browser, and signing in syncs it with your account.</p>
+      <AccountPanel {...account}/>
       <section className="dashboard-summary" aria-label="Your learning evidence">
         <div><strong>{completedLessons} / {lessonIds.length}</strong><span>Lesson checks passed</span></div>
         <div><strong>{reviewedIncidents} / {incidentCount}</strong><span>Incidents reviewed</span></div>
         <div><strong>{passed.has(serviceLabProgressId) ? 'Verified' : 'Not yet'}</strong><span>Service terminal lab</span></div>
       </section>
-      <p className="dashboard-note">These are practice records, not a certification or proof of mastery. Progress stays on this device and can be removed by clearing site data.</p>
+      <p className="dashboard-note">These are practice records, not a certification or proof of mastery. Without an account, progress stays on this device and can be removed by clearing site data.</p>
       <section className="dashboard-evidence" aria-labelledby="evidence-title">
         <h2 id="evidence-title">Incident practice evidence</h2>
         <p>Completed runs: {runs.completedRuns} · Guided runs: {runs.guidedRuns} · Runs with an independent hint: {runs.hintsRevealed} · Incorrect diagnosis submissions: {runs.wrongDiagnoses}</p>
