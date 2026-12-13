@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { parseRoute, routeHash } from './routes'
+import { parseRoute, requiresLessonSignIn, routeHash, shouldGateLesson } from './routes'
+import { courseChapters, flattenTopics } from './courseCatalog'
 import type { Route } from './routes'
 
 describe('shareable routes', () => {
@@ -29,5 +30,24 @@ describe('shareable routes', () => {
     expect(parseRoute('#/learn/pods?track=missing', lessons, 13)).toEqual({ page: 'not-found' })
     expect(parseRoute('#/lab?from=lesson%2Fpods&track=missing', lessons, 13)).toEqual({ page: 'not-found' })
     expect(parseRoute('', lessons, 13)).toEqual({ page: 'architecture' })
+  })
+
+  it('requires sign-in for every lesson after chapter one, regardless of track or URL', () => {
+    for (const [index, chapter] of courseChapters.entries()) {
+      for (const id of flattenTopics(chapter.topics)) {
+        const route = id === 'architecture' ? { page: 'architecture' as const } : { page: 'lesson' as const, id }
+        expect(requiresLessonSignIn(route)).toBe(index > 0)
+        if (route.page === 'lesson') expect(requiresLessonSignIn({ ...route, track: 'cka' })).toBe(index > 0)
+      }
+    }
+    expect(requiresLessonSignIn({ page: 'dashboard' })).toBe(false)
+  })
+
+  it('keeps later lessons gated while checking and after sign-out, but unlocks for a session', () => {
+    const laterLesson = parseRoute('#/learn/pods', lessons, 13)
+    expect(shouldGateLesson(laterLesson, false, false)).toBe(true)
+    expect(shouldGateLesson(laterLesson, true, false)).toBe(true)
+    expect(shouldGateLesson(laterLesson, true, true)).toBe(false)
+    expect(shouldGateLesson({ page: 'lesson', id: 'api' }, true, false)).toBe(false)
   })
 })

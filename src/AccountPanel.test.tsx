@@ -8,6 +8,7 @@ describe('account panel', () => {
     const markup = renderToStaticMarkup(createElement(AccountPanel, {
       status: 'not-configured',
       configured: false,
+      signedIn: false,
       email: null,
       error: null,
       onSignIn: vi.fn(),
@@ -24,6 +25,7 @@ describe('account panel', () => {
     const markup = renderToStaticMarkup(createElement(AccountPanel, {
       status: 'signed-out',
       configured: true,
+      signedIn: false,
       email: null,
       error: null,
       onSignIn: vi.fn(),
@@ -33,5 +35,14 @@ describe('account panel', () => {
 
     expect(markup).toContain('Continue with Google')
     expect(markup).toContain('Continue with GitHub')
+  })
+
+  it('shows sign-out for a signed-in account without an email address', () => {
+    const markup = renderToStaticMarkup(createElement(AccountPanel, {
+      status: 'synced', configured: true, signedIn: true, email: null, error: null,
+      onSignIn: vi.fn(), onSignOut: vi.fn(), onRetry: vi.fn(),
+    }))
+    expect(markup).toContain('Sign out')
+    expect(markup).not.toContain('Continue with Google')
   })
 })

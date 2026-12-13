@@ -5,10 +5,11 @@ import KubernetesCourse, { courseLessonIds, initialLessonIndex } from './Kuberne
 import ClusterArchitecture from './ClusterArchitecture'
 import PracticalLab from './PracticalLab'
 import LearningDashboard from './LearningDashboard'
+import LessonSignIn from './LessonSignIn'
 import { learningPaths, pathChapters, serviceLabProgressId, weeklyIncidentIndex } from './learningPaths'
 import { useLearningProgress } from './useLearningProgress'
 import type { OAuthProvider } from './supabaseClient'
-import { parseRoute, routeHash } from './routes'
+import { parseRoute, routeHash, shouldGateLesson } from './routes'
 import type { ReturnRoute, Route } from './routes'
 import './index.css'
 import './SitePolish.css'
@@ -46,7 +47,19 @@ function LearningPath() {
   const home: ReturnRoute = route.page === 'architecture' ? route : { page: 'architecture' }
   const dashboard: ReturnRoute = { page: 'dashboard' }
   const lesson: ReturnRoute = route.page === 'lesson' ? route : { page: 'lesson', id: lastLesson.current }
-  const page = route.page === 'architecture'
+  const account = {
+    status: progress.accountStatus,
+    configured: progress.accountConfigured,
+    signedIn: progress.accountSignedIn,
+    email: progress.accountEmail,
+    error: progress.accountError,
+    onSignIn: (provider: OAuthProvider) => { void progress.signIn(provider) },
+    onSignOut: () => { void progress.signOut() },
+    onRetry: progress.retrySync,
+  }
+  const page = shouldGateLesson(route, progress.accountSessionReady, progress.accountSignedIn)
+    ? <LessonSignIn account={account} onBack={() => navigate(dashboard)}/>
+    : route.page === 'architecture'
     ? <ClusterArchitecture onComplete={() => {
         const path = learningPaths.find(item => item.id === route.track)
         const next = path && pathChapters(path).flatMap(chapter => chapter.topics).find(topic => topic.id !== 'architecture')
@@ -58,15 +71,7 @@ function LearningPath() {
       : route.page === 'lab'
         ? <PracticalLab onBack={() => navigate(route.from)} onVerified={() => markPassed(serviceLabProgressId)} />
         : route.page === 'dashboard'
-          ? <LearningDashboard passed={passedLessons} practiceProgress={practiceProgress} lessonIds={['architecture', ...courseLessonIds]} incidentCount={incidentCount} weeklyIndex={weeklyIncidentIndex(new Date(), incidentCount)} onTopic={openTopic} onLab={() => openPractical(dashboard)} onIncident={index => openIncidents(index, true, dashboard)} onBack={() => navigate(home)} account={{
-              status: progress.accountStatus,
-              configured: progress.accountConfigured,
-              email: progress.accountEmail,
-              error: progress.accountError,
-              onSignIn: (provider: OAuthProvider) => { void progress.signIn(provider) },
-              onSignOut: () => { void progress.signOut() },
-              onRetry: progress.retrySync,
-            }} />
+          ? <LearningDashboard passed={passedLessons} practiceProgress={practiceProgress} lessonIds={['architecture', ...courseLessonIds]} incidentCount={incidentCount} weeklyIndex={weeklyIncidentIndex(new Date(), incidentCount)} onTopic={openTopic} onLab={() => openPractical(dashboard)} onIncident={index => openIncidents(index, true, dashboard)} onBack={() => navigate(home)} account={account} />
           : route.page === 'incidents'
             ? <App initialIndex={route.index} initialGuided={route.guided} onScenarioChange={(index, guided) => navigate({ ...route, index, guided })} onReturnToCourse={() => route.from.page === 'lesson' ? navigate(route.from) : openTopic(lastLesson.current)} onDashboard={() => navigate(dashboard)} onTopic={openTopic} onReviewed={recordIncident} />
             : <main className="welcome"><section className="welcome-card"><h1>Page not found</h1><p>This link does not match a lesson or exercise.</p><button className="primary-button" onClick={() => navigate(home)}>Go to the start</button></section></main>

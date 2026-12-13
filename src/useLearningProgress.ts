@@ -229,6 +229,8 @@ export function useLearningProgress() {
     markPassed,
     recordIncident,
     accountStatus: status,
+    accountSessionReady: sessionReady,
+    accountSignedIn: Boolean(session),
     accountEmail: session?.user.email ?? null,
     accountError: authError,
     accountConfigured: setup.configured,

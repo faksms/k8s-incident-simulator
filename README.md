@@ -13,7 +13,7 @@ Open `http://localhost:5173`. Build and preview with `npm run build` and `npm ru
 
 ## Learn and practice
 
-Start with the architecture map, then explore the foundation topics using their simulations, notes, and knowledge checks. Select a topic to revisit it or continue to guided or independent incident practice. Progress is saved in this browser's local storage when available. Sign in on the learning dashboard to sync it with your account and use it on another device; without sign-in, progress stays on this device and can be removed by clearing site data.
+Start with the architecture map, then explore the foundation topics using their simulations, notes, and knowledge checks. Chapter 1 is available without an account; sign in to access CKA chapter 2 and later lessons. The sign-in / account button opens the learning dashboard, where you can sign in to sync progress across devices. Without sign-in, progress stays in this browser and can be removed by clearing site data.
 
 Choose **Explore the study path** for one unified, chapter-by-chapter CKA study path that combines foundation, operator, incident-response, and administrator topics. Lessons and progress checks are shared, so each topic has one canonical explanation and record. The dashboard also shows reviewed incidents and the verified terminal exercise, and tracks completed incident runs, guided runs, runs where an independent hint was revealed, and incorrect diagnosis submissions; unfinished runs are not counted. The path recommends the first unchecked topic in chapter order, and Next/Previous follow that path. Choosing a topic outside the path switches back to the full topic index. These records show activity, not certification or proof of mastery. The weekly challenge rotates through the existing incident library each Monday (UTC), and can be replayed without deadlines or streaks.
 
@@ -51,9 +51,9 @@ Includes 13 scenarios: OOMKilled, ImagePullBackOff, DNS failure, node memory and
 
 The simulated terminal lab is available from the architecture introduction and the Services lesson. Type `help` to see the supported commands, investigate the Service selector, correct it, and inspect the Service again to verify its endpoint. This is a fixed browser-only exercise, not a real cluster or a general-purpose terminal; lab state resets when you leave or reset it.
 
-## Optional account sign-in and progress sync
+## Account sign-in and progress sync
 
-The site works without an account and continues to save progress in the browser. To enable Google and GitHub sign-in with cross-device progress:
+Chapter 1 and practice exercises work without an account. Later lessons require sign-in, so the site owner must configure Google and GitHub sign-in before learners can access them:
 
 1. Create a Supabase project and run [`supabase/migrations/20261213000000_user_learning_progress.sql`](./supabase/migrations/20261213000000_user_learning_progress.sql) in its SQL editor. The table uses row-level security so a signed-in learner can only read or change their own progress.
 2. In the Supabase Authentication provider settings, enable Google and GitHub and add each provider's client credentials. Configure each OAuth application with the callback URL shown by Supabase.
@@ -62,6 +62,8 @@ The site works without an account and continues to save progress in the browser.
 5. Build and deploy the app. The account panel appears on the learning dashboard. Existing browser progress is combined with the account's progress on sign-in; progress is cached under a separate browser key for each account.
 
 The anon key is intended for browser use and is protected by the database policies. Never put a Supabase service-role key or OAuth client secret in the frontend or repository. Provider credentials and the Supabase project are managed outside this repository.
+
+The lesson gate is a client-side navigation restriction, not a security boundary: the static JavaScript bundle contains all lesson content. Protecting the content against direct retrieval requires an authenticated backend.
 
 ## Icon attribution
 

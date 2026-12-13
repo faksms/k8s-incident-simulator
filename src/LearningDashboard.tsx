@@ -33,7 +33,7 @@ export default function LearningDashboard({ passed, practiceProgress, lessonIds,
     <div className="dashboard-shell">
       <p className="dashboard-kicker">LEARN · PRACTICE · REVISIT</p>
       <h1>Build confidence, one skill at a time.</h1>
-      <p className="dashboard-intro">Choose a path or jump into practice. Progress is saved in this browser, and signing in syncs it with your account.</p>
+      <p className="dashboard-intro">Chapter 1 is open to everyone. Sign in for later CKA chapters and to sync your progress across devices.</p>
       <AccountPanel {...account}/>
       <section className="dashboard-summary" aria-label="Your learning evidence">
         <div><strong>{completedLessons} / {lessonIds.length}</strong><span>Lesson checks passed</span></div>

@@ -1,4 +1,5 @@
 import { learningPaths } from './learningPaths'
+import { courseChapters, flattenTopics } from './courseCatalog'
 
 export type ReturnRoute = { page: 'architecture'; track?: string } | { page: 'dashboard' } | { page: 'lesson'; id: string; track?: string }
 export type Route = ReturnRoute
@@ -7,6 +8,15 @@ export type Route = ReturnRoute
   | { page: 'not-found' }
 
 const home: ReturnRoute = { page: 'architecture' }
+const signedInLessonIds = new Set(courseChapters.slice(1).flatMap(chapter => flattenTopics(chapter.topics)))
+
+export function requiresLessonSignIn(route: Route): boolean {
+  return route.page === 'lesson' && signedInLessonIds.has(route.id)
+}
+
+export function shouldGateLesson(route: Route, sessionReady: boolean, signedIn: boolean): boolean {
+  return requiresLessonSignIn(route) && (!sessionReady || !signedIn)
+}
 
 function normalizeTrack(track: string | null): string | null {
   if (track === 'beginner' || track === 'operator' || track === 'responder') return 'cka'
