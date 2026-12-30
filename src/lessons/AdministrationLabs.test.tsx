@@ -1,5 +1,6 @@
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { autoscalingExample, bootstrapExample, extensionExample, lifecycleExample, operatorExample, packagingExample } from './AdministrationLabs'
+import { autoscalingExample, bootstrapExample, ClusterLifecycleLab, extensionExample, lifecycleExample, operatorExample, packagingExample } from './AdministrationLabs'
 
 describe('administration simulations', () => {
   it('distinguishes joining a worker from installing Pod networking', () => {
@@ -14,6 +15,14 @@ describe('administration simulations', () => {
     expect(lifecycleExample(settings)).toEqual({ remaining: 2, quorum: true, drainAllowed: true, backupReady: false })
     expect(lifecycleExample({ ...settings, healthy: 2, backup: 'yes', pdb: 'no' })).toEqual({ remaining: 1, quorum: false, drainAllowed: false, backupReady: true })
     expect(lifecycleExample({ ...settings, healthy: 2, maintenance: 'no' }).quorum).toBe(true)
+  })
+
+  it('explains ordinary cordon scheduling and drain eviction exceptions', () => {
+    const markup = renderToStaticMarkup(<ClusterLifecycleLab/>)
+    expect(markup).toContain('ordinary scheduler placement')
+    expect(markup).toContain('DaemonSet or other tolerating Pods may still schedule')
+    expect(markup).toContain('spec.nodeName bypasses the scheduler')
+    expect(markup).toContain('a PDB can block or delay eviction')
   })
 
   it('distinguishes runtime, networking and storage failures', () => {

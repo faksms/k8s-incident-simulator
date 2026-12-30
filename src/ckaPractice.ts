@@ -11,6 +11,24 @@ export const ckaPractice: Record<string, CkaPractice> = {
       { title: 'Follow the objects', instruction: 'See which objects the Deployment creates and which node runs its Pod.', code: 'kubectl get deployment,replicaset,pods -n cka-practice -o wide\nkubectl describe pod -l app=web -n cka-practice', check: 'Find the ReplicaSet, its Pod, the node, and any events. The scheduler picks the node; kubelet starts the containers there.' },
     ],
   },
+  'container-images': {
+    goal: 'Build a distinct app image, publish it, and verify a Deployment update.',
+    prerequisites: 'A disposable app source tree with a reviewed Dockerfile, Docker-compatible builder, registry access configured through a credential helper, and permission to update the shop/catalog-api Deployment in a disposable cluster.',
+    steps: [
+      { title: 'Review the build inputs', instruction: 'Check the Dockerfile, lockfile, base image, build context, .dockerignore, and that no secrets are included.', check: 'Use a separate build stage where useful, and confirm the runtime user and command match the app.' },
+      { title: 'Build and publish a unique reference', instruction: 'Use a registry and release tag your disposable environment can access. Do not put registry passwords in shell history or command arguments.', code: `docker build --pull -t registry.example.com/team/catalog-api:1.4.2 .\ndocker push registry.example.com/team/catalog-api:1.4.2`, check: 'The image is available in the registry. A tag may be mutable; record the digest or enforce immutability if the workflow requires it.' },
+      { title: 'Update and verify the workload', instruction: 'Only in the authorized disposable namespace, change the app container image to the exact published reference, then inspect the rollout and resulting Pods.', code: `kubectl set image deployment/catalog-api app=registry.example.com/team/catalog-api:1.4.2 -n shop\nkubectl rollout status deployment/catalog-api -n shop\nkubectl get pods -n shop -l app=catalog-api -o wide`, check: 'Confirm the new Pods use the intended image and become Ready, then test application behavior. Update the source manifest or GitOps repository too.' },
+    ],
+  },
+  'deployment-strategies': {
+    goal: 'Switch a Service between blue/green backends and practice weighted canary promotion or rollback.',
+    prerequisites: 'A disposable cluster with two healthy, compatible workload versions and a configured Gateway API controller that supports HTTPRoute backend weights; blue/green Service selector practice alone does not require Gateway API.',
+    steps: [
+      { title: 'Inspect both versions and selectors', instruction: 'Verify separate blue and green Deployments, labels, Ready Pods, and the stable Service selector before moving traffic.', code: `kubectl get deployments,pods,service -n shop --show-labels\nkubectl describe service catalog-live -n shop`, check: 'Blue and green are distinct pools, and the stable Service currently selects the expected pool.' },
+      { title: 'Apply a cautious canary weight', instruction: 'After verifying that the installed controller supports this Gateway API version and route, render and review the HTTPRoute diff before applying a small canary weight.', code: `kubectl diff -f catalog-route.yaml -n shop\nkubectl apply -f catalog-route.yaml -n shop\nkubectl get httproute catalog-route -n shop -o yaml`, check: 'Confirm route status and controller acceptance. HTTPRoute weights are relative configuration, not an exact observed request percentage.' },
+      { title: 'Observe and promote or revert', instruction: 'Compare application metrics and real request behavior. Increase traffic only while signals remain healthy; otherwise restore the previous route weights and verify the stable backend.', check: 'A successful apply is not a successful release. Check route conditions, endpoints, errors, latency, and the rollback path.' },
+    ],
+  },
   'getting-started': {
     goal: 'Check the target cluster and practice namespace before making changes.',
     prerequisites: 'kubectl access to a disposable cluster.',

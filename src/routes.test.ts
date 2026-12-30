@@ -4,11 +4,12 @@ import { courseChapters, flattenTopics } from './courseCatalog'
 import type { Route } from './routes'
 
 describe('shareable routes', () => {
-  const lessons = ['pods', 'dns']
+  const lessons = ['pods', 'dns', 'container-images', 'deployment-strategies']
   it('round-trips lessons, labs, incidents, and their return destinations', () => {
     const routes: Exclude<Route, { page: 'not-found' }>[] = [
       { page: 'architecture' }, { page: 'dashboard' }, { page: 'lesson', id: 'pods' },
       { page: 'architecture', track: 'cka' }, { page: 'lesson', id: 'pods', track: 'cka' },
+      { page: 'lesson', id: 'container-images', track: 'cka' }, { page: 'lesson', id: 'deployment-strategies', track: 'cka' },
       { page: 'lab', from: { page: 'lesson', id: 'dns' } },
       { page: 'lab', from: { page: 'lesson', id: 'pods', track: 'cka' } },
       { page: 'incidents', index: 2, guided: false, from: { page: 'dashboard' } },

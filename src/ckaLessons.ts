@@ -81,20 +81,20 @@ sudo ls /etc/kubernetes/manifests`,
     diagram: { nodes: ['Plan & backup', 'Maintain nodes', 'Verify health'], links: ['upgrade', 'check'] },
     steps: [
       { title: 'Plan and back up', detail: 'Check which versions can work together and follow the upgrade guide. Make and test an etcd backup before you begin.' },
-      { title: 'Maintain nodes', detail: 'Upgrade control-plane and worker machines in the order shown in the guide. Before maintenance, stop new Pods from going to the node and safely move eligible Pods away.' },
+      { title: 'Maintain nodes', detail: 'Upgrade control-plane and worker machines in the order shown in the guide. Before maintenance, cordon for ordinary scheduler placement and drain eligible Pods. DaemonSet or other Pods tolerating the unschedulable taint may still appear, and direct spec.nodeName assignments bypass scheduling.' },
       { title: 'Check cluster health', detail: 'After each step, check the nodes, control plane, apps, and network. Let a node run new Pods only after it is ready.' },
     ],
     material: {
       title: 'Upgrade and recovery safeguards', objective: 'Explain the checks required for planned cluster changes.',
       concepts: [
         { term: 'Version rules', detail: 'Kubernetes only supports certain version combinations for kubeadm, the API server, and kubelet. Check the current guide and do not skip minor versions.' },
-        { term: 'Node maintenance', detail: 'Cordon stops new Pods from going to a node. Drain tries to move eligible Pods away. A PodDisruptionBudget can stop the move to protect an app.' },
+        { term: 'Node maintenance', detail: 'Cordon marks a node unschedulable for ordinary scheduler placement; it does not move current Pods. DaemonSet Pods and other Pods that tolerate the unschedulable taint may still be scheduled there, and spec.nodeName bypasses the scheduler. Drain is separate and tries to evict eligible Pods; a PodDisruptionBudget can block or delay those evictions.' },
         { term: 'Control-plane availability', detail: 'Several control-plane machines and a load balancer can help keep the API working. Etcd also needs most of its members online. This still does not replace a backup.' },
         { term: 'Recovery', detail: 'Store etcd backups safely. Test the steps to restore them for your cluster before you need them.' },
       ],
       exampleLabel: 'INSPECT BEFORE MAINTENANCE', example: 'kubectl get nodes\nkubectl get pdb -A\nkubectl get pods -n kube-system',
-      question: 'What happens when you cordon a node?', options: ['New Pods cannot go there, but current Pods stay', 'All Pods are deleted at once', 'Etcd is backed up'], answer: 0,
-      explanation: 'Cordon stops new Pods from going to the node. Drain is a separate step that tries to move current Pods.',
+      question: 'What does cordoning a node do?', options: ['It marks the node unschedulable for ordinary scheduler placement; existing Pods stay, with DaemonSet/toleration and direct nodeName exceptions', 'It deletes all existing Pods and prevents every possible Pod from appearing', 'It backs up etcd'], answer: 0,
+      explanation: 'Cordon marks the node unschedulable for ordinary scheduling; it does not evict existing Pods. DaemonSet or other tolerating Pods may still schedule there, and direct nodeName assignment bypasses the scheduler. Drain is a separate eviction operation.',
       source: 'https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/',
     },
   },
@@ -116,7 +116,7 @@ sudo ls /etc/kubernetes/manifests`,
         { term: 'Before you start', detail: 'Read the release notes and version rules. Test an etcd backup and back up app data separately. Upgrade one minor version at a time.' },
         { term: 'First control-plane machine', detail: 'Install the target kubeadm version. Run kubeadm upgrade plan, then kubeadm upgrade apply with the chosen version. Follow the guide for your version.' },
         { term: 'Other machines', detail: 'Use kubeadm upgrade node on the other control-plane and worker machines. Upgrade kubelet and kubectl as the guide says, then restart kubelet.' },
-        { term: 'Drain safely', detail: 'Drain stops new Pods and tries to move eligible Pods away. A PodDisruptionBudget can make it wait. DaemonSet Pods need a different plan, and some Pods may have local data.' },
+        { term: 'Drain safely', detail: 'kubectl drain marks the node unschedulable for ordinary scheduler placement, then attempts graceful eviction of eligible Pods. It respects PodDisruptionBudgets, which can block or delay eviction. With DaemonSet Pods, --ignore-daemonsets lets drain proceed but leaves those Pods on the node. Other Pods tolerating the unschedulable taint may still schedule, and direct spec.nodeName assignments bypass the scheduler. Handle local data carefully.' },
         { term: 'Finish and check', detail: 'Check that the node and its apps are healthy before allowing new Pods on it. Check DNS, system Pods, and your network add-on. A successful command alone does not prove the cluster is healthy.' },
       ],
       exampleLabel: 'UPGRADE CHECKPOINTS',
@@ -737,4 +737,82 @@ kubectl describe pod <pod-name> -n shop`,
       source: 'https://kubernetes.io/docs/reference/kubectl/jsonpath/',
     },
   },
+  {
+    id: 'container-images', title: 'Build and modify container images',
+    body: 'Edit a Dockerfile, build an image, publish it to a registry, and update a workload to use that exact image.',
+    takeaway: 'A local image build is not available to cluster nodes until the image is published or otherwise distributed, and a Pod template must reference the new image.',
+    keywords: 'container image dockerfile build modify docker podman buildah registry tag digest imagepullpolicy nonroot multistage',
+    diagram: { nodes: ['Dockerfile + context', 'Built image', 'Registry to Deployment'], links: ['build & tag', 'push & deploy'] },
+    steps: [
+      { title: 'Modify the recipe', detail: 'Start from a trusted base image and a reviewed build context. A multi-stage build can keep compilers and development dependencies out of the runtime image. A non-root user is useful defense in depth, not a guarantee of safety.' },
+      { title: 'Build and identify it', detail: 'Build with a distinct release tag and retain the resulting digest. Tags are labels and can be moved unless the registry enforces immutability; a digest identifies exact content.' },
+      { title: 'Publish and roll out', detail: 'Push to a registry the cluster can reach, then update the Deployment Pod template to the same image reference. Watch the rollout and verify app behavior; updating a registry tag alone does not change existing Pods.' },
+    ],
+    material: {
+      title: 'From Dockerfile to running image', objective: 'Trace the build context, tag, registry, and Deployment reference as one delivery path.',
+      concepts: [
+        { term: 'Build context and Dockerfile', detail: 'The builder uses files from the build context and instructions in the Dockerfile. Exclude credentials, local dependencies, and unrelated files with .dockerignore; never bake secrets into an image.' },
+        { term: 'Multi-stage and runtime image', detail: 'A build stage can compile or package the app; a later runtime stage copies only what it needs. Review base image provenance, dependency locks, and the actual runtime user.' },
+        { term: 'Tag versus digest', detail: 'A tag is a human-readable reference that a registry may allow users to move. A digest identifies specific image content. Unique release tags improve traceability; enforce immutability in the registry or deploy by digest when required.' },
+        { term: 'Registry and pull policy', detail: 'Nodes need a reachable registry and, for private registries, correctly scoped pull credentials. Moving a tag in the registry alone does not change a Deployment Pod template or replace its running Pods. Changing the image reference in the Deployment Pod template creates a new ReplicaSet and starts a rollout. Kubernetes defaults imagePullPolicy when the object is first created; editing the image reference later does not automatically recalculate that policy.' },
+      ],
+      exampleLabel: 'BUILD, PUBLISH, AND UPDATE A RELEASE',
+      example: `# In the directory containing the Dockerfile and .dockerignore.
+# Use an authenticated credential helper; do not put credentials in this command.
+docker build --pull -t registry.example.com/team/catalog-api:1.4.2 .
+docker push registry.example.com/team/catalog-api:1.4.2
+# In a disposable or approved target cluster; the container is named app.
+kubectl set image deployment/catalog-api app=registry.example.com/team/catalog-api:1.4.2 -n shop
+kubectl rollout status deployment/catalog-api -n shop
+kubectl get pods -n shop -l app=catalog-api -o wide`,
+      question: 'You pushed a new image to a registry, but the running Deployment still uses the old version. What must happen next?',
+      options: ['Change the Deployment Pod template to the new image reference and verify its rollout', 'Wait for the registry to change the already-running containers', 'Delete every node so it downloads the new image'], answer: 0,
+      explanation: 'A registry push does not update a workload. Change the Pod template to the new image reference, then watch the rollout and verify the application.' ,
+      source: 'https://docs.docker.com/build/building/best-practices/',
+    },
+  },
+  {
+    id: 'deployment-strategies', title: 'Blue/green and canary releases',
+    body: 'Compare switching a Service between two healthy versions with gradually weighting traffic to a canary.',
+    takeaway: 'A Service selector switch is blue/green; weighted canary traffic needs a routing implementation that supports weights.',
+    keywords: 'blue green blue-green canary traffic splitting deployment strategy httproute gateway api service selector weight rollout',
+    diagram: { nodes: ['Blue + green workloads', 'Traffic control', 'Observe & promote'], links: ['select or weight', 'verify / rollback'] },
+    steps: [
+      { title: 'Prepare both versions', detail: 'Run distinct blue and green workloads with enough capacity and compatible application/data changes. Keep the stable version available while you test the candidate.' },
+      { title: 'Choose the traffic mechanism', detail: 'Blue/green can switch a Service selector from blue to green, moving new Service traffic to the selected Pods. A canary splits traffic by configured weights using a suitable Gateway API controller, service mesh, or other capable router; a plain Service selector is not weighted.' },
+      { title: 'Observe, promote, or roll back', detail: 'Check errors, latency, and application-specific signals at each stage. Increase traffic only when safe; send it back to the stable version if signals worsen. Configured weights do not guarantee an exact observed request percentage.' },
+    ],
+    material: {
+      title: 'Select or split production traffic', objective: 'Observe how the chosen traffic control changes which version receives requests.',
+      concepts: [
+        { term: 'Blue/green with a Service', detail: 'Keep two Deployments running and label their Pods distinctly. A Service selector such as track=blue selects the blue pool; changing it to track=green switches the selected backend set. This is a cutover, not a gradual weight ramp.' },
+        { term: 'Canary with weighted routes', detail: 'An HTTPRoute can list multiple backendRefs with relative weights. A compatible Gateway API controller must implement the route. A service mesh or another traffic system can offer different controls; verify its behavior.' },
+        { term: 'Health and rollback', detail: 'Check application metrics and user-facing behavior before promoting. Keep the old version available for rollback, and ensure database and API changes remain compatible across versions.' },
+        { term: 'Limits of a percentage', detail: 'Gateway API weights are proportional values within a rule; controllers may approximate observed traffic and distribution can vary. Kubernetes Services alone do not promise weighted load distribution between versions.' },
+      ],
+      exampleLabel: 'WEIGHT A CANARY WITH GATEWAY API',
+      example: `apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: catalog-route
+  namespace: shop
+spec:
+  parentRefs:
+    - name: shop-gateway
+  hostnames:
+    - catalog.example.com
+  rules:
+    - backendRefs:
+        - name: catalog-blue
+          port: 8080
+          weight: 90
+        - name: catalog-green
+          port: 8080
+          weight: 10`,
+      question: 'Which statement correctly distinguishes a canary from blue/green using a plain Service?',
+      options: ['A plain Service selector provides exact 10/90 weighted routing', 'Blue/green can switch a Service selector; weighted canary needs a Gateway/controller, mesh, or other weighted router', 'Both strategies require deleting the stable version before testing'], answer: 1,
+      explanation: 'A Service selector chooses matching Pods but does not assign weights between versions. Weighted canary needs a traffic implementation that supports and applies configured weights.',
+      source: 'https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/',
+    },
+  }
 ]

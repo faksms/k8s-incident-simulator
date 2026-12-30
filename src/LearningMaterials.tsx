@@ -34,7 +34,12 @@ export const materials: Record<string, Material> = {
       { term: 'Node agents and traffic', detail: 'The kubelet works with the container runtime to run Pods. A CNI network plugin connects Pods; the Service data plane sends traffic to suitable endpoints.' },
     ],
     exampleLabel: 'TRACE A DEPLOYMENT',
-    example: 'kubectl apply -f app.yaml\nkubectl get deployment,pods -w\nkubectl describe pod <pod-name>\nkubectl get events --sort-by=.lastTimestamp',
+    example: `kubectl apply -f app.yaml
+kubectl get deployments,pods -A
+# Watch one resource type; press Ctrl+C to stop before the next command.
+kubectl get pods -A -l app=web -w
+kubectl describe pod <pod-name> -n <namespace>
+kubectl get events --sort-by=.lastTimestamp`,
     question: 'Which component handles a client request sent to a Service virtual IP?',
     options: ['etcd reads the Service record and proxies the packet', 'The Service data plane forwards it to an eligible endpoint', 'The API server streams the request to the container'],
     answer: 1,

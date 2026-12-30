@@ -22,6 +22,14 @@ describe('practice guides in field notes', () => {
     expect(markup).not.toContain('CHECK PASSED')
   })
 
+  it('lists deployments and Pods without an invalid multi-type watch, then watches one type', () => {
+    const markup = renderToStaticMarkup(<LearningMaterials lessonId="architecture" passed={false} onPass={() => {}}/>)
+    expect(markup).toContain('kubectl get deployments,pods -A')
+    expect(markup).toContain('press Ctrl+C to stop')
+    expect(markup).toContain('kubectl get pods -A -l app=web -w')
+    expect(markup).not.toContain('kubectl get deployments,pods -w')
+  })
+
   it('renders practice for lessons supplying their own field notes', () => {
     const lesson = ckaLessons.find(item => item.id === 'multiple-schedulers')
     expect(lesson).toBeDefined()

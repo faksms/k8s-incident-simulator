@@ -21,6 +21,7 @@ import LimitRangeLab from './lessons/LimitRangeLab'
 import WorkloadControllersLab from './lessons/WorkloadControllersLab'
 import AutoscalingGuide from './lessons/AutoscalingGuide'
 import RolloutLab from './lessons/RolloutLab'
+import { ContainerImageLab, DeploymentStrategyLab } from './lessons/DeliveryLabs'
 import TrafficLesson from './lessons/TrafficLesson'
 import TopologyLesson from './lessons/TopologyLesson'
 import ResourceQuotaLesson from './lessons/ResourceQuotaLesson'
@@ -61,7 +62,7 @@ export const specializedLessonScenes: Record<string, ComponentType> = {
   dns: DiscoveryLab, storage: StorageLab, rbac: AccessLab, scheduling: SchedulingLab, 'multiple-schedulers': MultipleSchedulersLab, 'priority-classes': PriorityIntro,
   'kubeadm-upgrade': KubeadmUpgradeLab, 'etcd-recovery': EtcdRecoveryLab, 'volume-binding': VolumeBindingLab, 'static-pods': StaticPodLab, 'limit-range': LimitRangeLab, 'workload-controllers': WorkloadControllersLab,
   namespaces: NamespaceLab, configuration: ConfigurationLab, rollouts: RolloutLab,
-  jsonpath: JsonPathGuide,
+  jsonpath: JsonPathGuide, 'container-images': ContainerImageLab, 'deployment-strategies': DeploymentStrategyLab,
 }
 const allLessons = [...lessons, ...allExtendedLessons]
 const orderedIds = courseChapters.flatMap(chapter => flattenTopics(chapter.topics))
@@ -69,8 +70,10 @@ export const courseLessonIds = allLessons.map(lesson => lesson.id)
 export const initialLessonIndex = allLessons.findIndex(lesson => lesson.id === orderedIds[1])
 
 export function matchesTopic(query: string, title: string, body: string, material: Material, keywords = '') {
-  const search = query.trim().toLowerCase()
-  return !search || [title, body, material.title, material.objective, ...material.concepts.flatMap(concept => [concept.term, concept.detail]), keywords].join(' ').toLowerCase().includes(search)
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const search = normalize(query.trim())
+  const content = normalize([title, body, material.title, material.objective, ...material.concepts.flatMap(concept => [concept.term, concept.detail]), keywords].join(' '))
+  return !search || content.includes(search)
 }
 
 function describeSelection(name:string) {

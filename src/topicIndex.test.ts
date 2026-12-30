@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { courseLessonIds, matchesTopic } from './KubernetesCourse'
 import { extendedLessons } from './ExtendedLessons'
+import { ckaLessons } from './ckaLessons'
 import { courseChapters, filterTopics, flattenTopics } from './courseCatalog'
 
 describe('topic index', () => {
@@ -10,6 +11,13 @@ describe('topic index', () => {
     expect(matchesTopic('  pvc ', storage.title, storage.body, storage.material, storage.keywords)).toBe(true)
     expect(matchesTopic('RECLAIM POLICY', storage.title, storage.body, storage.material, storage.keywords)).toBe(true)
     expect(matchesTopic('unrelated phrase', storage.title, storage.body, storage.material, storage.keywords)).toBe(false)
+  })
+
+  it('matches spaced NetworkPolicy queries against its compact Kubernetes name', () => {
+    const networkPolicy = ckaLessons.find(lesson => lesson.id === 'network-policy')!
+    expect(matchesTopic('network policy', networkPolicy.title, networkPolicy.body, networkPolicy.material, networkPolicy.keywords)).toBe(true)
+    expect(matchesTopic('networkpolicy', networkPolicy.title, networkPolicy.body, networkPolicy.material, networkPolicy.keywords)).toBe(true)
+    expect(matchesTopic('imaginary concept', networkPolicy.title, networkPolicy.body, networkPolicy.material, networkPolicy.keywords)).toBe(false)
   })
 
   it('shows topics for an empty search', () => {
