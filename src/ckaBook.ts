@@ -56,7 +56,7 @@ export const ckaBook: Record<string, BookChapter> = {
     sections: [
       { heading: 'The local file controls the Pod', body: 'A kubelet can watch a configured folder for static Pod manifests. When it finds a valid file, it asks the container runtime to run the Pod on that same machine. The API may show a mirror Pod so administrators can inspect it with kubectl. The mirror is only a record: it is not the source of the Pod settings.' },
       { heading: 'Diagnose the machine that owns it', body: 'If a static Pod is broken, check the configured manifest folder, kubelet logs, and runtime state on its node. If the API server is down, kubectl may not work, so approved host access is important. Deleting a mirror Pod does not stop the local Pod; the kubelet can recreate the mirror. Editing a control-plane manifest can interrupt the cluster, so practice only with an isolated test file.' },
-      { heading: 'Keep the watched folder clean', body: 'The kubelet may treat files in its static Pod folder as manifests. Do not leave a backup with a YAML-like extension beside a live manifest, because it could be read as another Pod definition. Make backups outside that folder. Confirm the configured path instead of assuming every cluster uses the kubeadm default.' },
+      { heading: 'Keep the watched folder clean', body: 'The kubelet reads every file in its static Pod folder except hidden files (names starting with a dot), whatever the extension. Do not leave any backup or copy in the manifest directory; move it elsewhere, because it could be read as another Pod definition. Confirm the configured path instead of assuming every cluster uses the kubeadm default.' },
     ],
   },
   'cluster-lifecycle': {

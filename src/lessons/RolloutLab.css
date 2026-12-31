@@ -30,6 +30,8 @@
 .rollout-pod small { color: #d6edf5; font-size: 10px; }
 .rollout-set .rollout-pod-starting { border: 1px dashed #ffbf6f; background: #543c2a; color: #ffe1af; }
 .rollout-set .rollout-pod-failed { border-color: #ff9191; background: #57303b; color: #ffd3d3; }
+/* DeploymentLesson.css styles clickable .rollout-pod buttons; these Pods are read-only. */
+.rollout-set .rollout-pod { cursor: default; animation: none; }
 .rollout-empty { color: #a6bfce; font-size: 11px; line-height: 1.5; }
 .rollout-capacity { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px; color: #bdd2df; font-size: 11px; }
 .rollout-capacity b { color: #9af0d0; }

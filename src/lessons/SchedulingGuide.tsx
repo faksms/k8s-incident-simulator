@@ -111,14 +111,15 @@ export default function SchedulingGuide() {
         - matchExpressions:
           - key: topology.kubernetes.io/zone
             operator: In
-            values: [east]
+            values: [east, west]
       preferredDuringSchedulingIgnoredDuringExecution:
       - weight: 1
         preference:
           matchExpressions:
           - key: topology.kubernetes.io/zone
             operator: In
-            values: [east]`}</code></pre>
+            values: [west]`}</code></pre>
+      <p>Here nodes in either zone pass the required rule, and among the eligible ones the preference ranks west higher. If no west node is eligible, the Pod can still use east.</p>
       <p className="sched-tip"><b>Try it:</b> Prefer west without a toleration: west still fails its taint check. Add the toleration to let the preference influence the example choice.</p>
     </section>
 

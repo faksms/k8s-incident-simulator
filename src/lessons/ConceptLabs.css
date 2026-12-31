@@ -117,7 +117,8 @@
   .namespace-diagram { grid-template-columns:1fr; }
   .policy-flow .policy-path { flex:0 0 auto; width:100%; padding:10px 0; }
   .lab-flow { flex-direction: column; padding: 12px; }
-  .lab-node { width: 100%; min-height: 90px; }
+  .lab-node { flex: none; width: 100%; min-height: 90px; }
+  .lab-flow > .lab-node + .lab-node { margin-top: 10px; }
   .lab-link { flex: 0 0 35px; width: 2px; height: auto; }
   .lab-link i { top: 0; left: -3px; }
   .lab-link span { top: 50%; left: 12px; transform: translateY(-50%); }

@@ -5,6 +5,7 @@ import { serviceExampleManifest } from './lessons/serviceManifest'
 import { ckaPractice } from './ckaPractice'
 import { ckaBook } from './ckaBook'
 import RealClusterPractice from './RealClusterPractice'
+import { arrangeQuiz } from './quizFeedback'
 import './LearningMaterials.css'
 import './LearningMaterialsPolish.css'
 
@@ -235,6 +236,8 @@ export default function LearningMaterials({ lessonId, passed, onPass, extraMater
   const [copied, setCopied] = useState<'example' | 'commands' | null>(null)
   const [copyError, setCopyError] = useState(false)
   const commands = material.commands
+  const quiz = arrangeQuiz(lessonId, material.options, material.answer)
+  const whyWrong = selected === null ? undefined : quiz.wrong[quiz.options[selected]]
   const practice = ckaPractice[lessonId]
   const chapter = ckaBook[lessonId]
 
@@ -253,7 +256,7 @@ export default function LearningMaterials({ lessonId, passed, onPass, extraMater
 
   function answer(index: number) {
     setSelected(index)
-    if (index === material.answer) onPass()
+    if (index === quiz.answer) onPass()
   }
 
   return <section className="learning-materials" aria-labelledby="materials-title">
@@ -276,6 +279,6 @@ export default function LearningMaterials({ lessonId, passed, onPass, extraMater
       <ol>{practice.steps.map(step => <li key={step.title}><h4>{step.title}</h4><p>{step.instruction}</p>{step.code && <pre><code>{step.code}</code></pre>}<p><strong>Check:</strong> {step.check}</p></li>)}</ol>
       <p>Use current official documentation for your cluster version. Completing these steps is not automatically verified or counted as lesson mastery.</p>
     </details>}
-    <section className="materials-check"><div className="check-heading"><span>KNOWLEDGE CHECK</span>{passed&&<b><CircleCheck size={15}/> CHECK PASSED</b>}</div><h3>{material.question}</h3><div className="check-options">{material.options.map((option,index)=><button key={option} className={selected===index?index===material.answer?'answer-correct':'answer-incorrect':''} onClick={()=>answer(index)} aria-pressed={selected===index}><span>{String.fromCharCode(65+index)}</span>{option}</button>)}</div>{selected!==null&&<p aria-live="polite" className={selected===material.answer?'answer-feedback correct':'answer-feedback'}>{selected===material.answer?<Check size={16}/>:<CircleCheck size={16}/>}<span>{selected===material.answer?`That’s right. ${material.explanation}`:'Not quite. Review the notes above and try another answer.'}</span></p>}</section>
+    <section className="materials-check"><div className="check-heading"><span>KNOWLEDGE CHECK</span>{passed&&<b><CircleCheck size={15}/> CHECK PASSED</b>}</div><h3>{material.question}</h3><div className="check-options">{quiz.options.map((option,index)=><button key={option} className={selected===index?index===quiz.answer?'answer-correct':'answer-incorrect':''} onClick={()=>answer(index)} aria-pressed={selected===index}><span>{String.fromCharCode(65+index)}</span>{option}</button>)}</div>{selected!==null&&<p aria-live="polite" className={selected===quiz.answer?'answer-feedback correct':'answer-feedback'}>{selected===quiz.answer?<Check size={16}/>:<CircleCheck size={16}/>}<span>{selected===quiz.answer?`That’s right. ${material.explanation}`:`Not quite. ${whyWrong ?? 'Review the notes above.'} Try another answer.`}</span></p>}</section>
   </section>
 }
